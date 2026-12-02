@@ -498,6 +498,9 @@
     }
     document.getElementById("reveal-extra").innerHTML = extraHtml;
     renderSideRating();
+
+    const isLast = currentQuestionIndex >= activeQuestionIds.length - 1;
+    document.getElementById("btn-next-question").textContent = isLast ? "Показать итоги" : "Далее";
   }
 
   document.getElementById("btn-next-question").addEventListener("click", () => {
