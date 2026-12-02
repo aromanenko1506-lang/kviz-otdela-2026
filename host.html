@@ -75,17 +75,15 @@
   .opt{
     border-radius:16px; padding:22px 18px; font-size:1.3em; font-weight:600;
     color:var(--ink); text-align:left; display:flex; align-items:center; gap:14px;
-    position:relative; overflow:hidden; border:2px solid transparent;
+    position:relative; overflow:hidden; border:2px solid rgba(47,74,30,.12);
+    background:var(--cream);
   }
-  .opt .shape-badge{
+  .opt .letter-badge{
     width:34px; height:34px; min-width:34px; border-radius:50%; display:flex; align-items:center;
-    justify-content:center; font-size:1em; color:#fff;
+    justify-content:center; font-size:1em; font-weight:800; color:var(--ink); background:var(--lime-light);
+    font-family:'Unbounded',sans-serif;
   }
-  .opt0{background:var(--lime-light)} .opt0 .shape-badge{background:var(--lime); color:var(--ink)}
-  .opt1{background:var(--pink-light)} .opt1 .shape-badge{background:var(--pink)}
-  .opt2{background:var(--yellow-light)} .opt2 .shape-badge{background:var(--yellow); color:var(--ink)}
-  .opt3{background:var(--mint-light)} .opt3 .shape-badge{background:var(--mint); color:var(--ink)}
-  .opt.correct{border-color:var(--ink)}
+  .opt.correct{border-color:var(--ink); background:var(--lime-light)}
   .opt.dim{opacity:.4}
   .opt .bar{
     position:absolute; left:0; bottom:0; height:5px; background:rgba(47,74,30,.3);
@@ -202,7 +200,7 @@
 <script src="questions-host-extra.js"></script>
 <script>
 (function(){
-  const SHAPES = ["▲","◆","●","■"];
+  const LETTERS = ["A","B","C","D"];
 
   // ---------- Определяем / создаём код сессии ----------
   const urlParams = new URLSearchParams(location.search);
@@ -397,7 +395,7 @@
 
     const grid = document.getElementById("options-grid");
     grid.innerHTML = q.o.map((opt,i) =>
-      `<div class="opt opt${i}"><span class="shape-badge">${SHAPES[i]}</span><span>${escapeHtml(opt)}</span></div>`
+      `<div class="opt"><span class="letter-badge">${LETTERS[i]}</span><span>${escapeHtml(opt)}</span></div>`
     ).join("");
 
     clearInterval(timerHandle);
@@ -473,8 +471,8 @@
     grid.innerHTML = q.o.map((opt,i) => {
       const isCorrect = i === q.a;
       const barPct = Math.round((counts[i]||0)/maxCount*100);
-      return `<div class="opt opt${i} ${isCorrect?'correct':'dim'}">
-        <span class="shape-badge">${SHAPES[i]}</span><span>${escapeHtml(opt)}</span>
+      return `<div class="opt ${isCorrect?'correct':'dim'}">
+        <span class="letter-badge">${LETTERS[i]}</span><span>${escapeHtml(opt)}</span>
         <span class="count">${counts[i]||0}</span>
         <div class="bar" style="width:${barPct}%"></div>
       </div>`;

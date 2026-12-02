@@ -47,21 +47,17 @@
   .q-text{font-size:1.25em; font-weight:700; margin-bottom:16px; font-family:'Unbounded',sans-serif; line-height:1.3}
   .options-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
   .opt{
-    border:2px solid transparent; border-radius:16px; padding:18px 8px; font-size:1.05em; font-weight:600;
+    border:2px solid rgba(47,74,30,.12); border-radius:16px; padding:18px 8px; font-size:1.05em; font-weight:600;
     color:var(--ink); display:flex; flex-direction:column; align-items:center; gap:6px;
+    background:var(--cream);
   }
-  .opt0{background:var(--lime-light)} .opt1{background:var(--pink-light)}
-  .opt2{background:var(--yellow-light)} .opt3{background:var(--mint-light)}
   .opt:disabled{opacity:.4}
   .opt.chosen{border-color:var(--ink)}
-  .shape-badge{
-    width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
-    font-size:.9em; color:#fff;
+  .letter-badge{
+    width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:.9em; font-weight:800; color:var(--ink); background:var(--lime-light);
+    font-family:'Unbounded',sans-serif;
   }
-  .opt0 .shape-badge{background:var(--lime); color:var(--ink)}
-  .opt1 .shape-badge{background:var(--pink)}
-  .opt2 .shape-badge{background:var(--yellow); color:var(--ink)}
-  .opt3 .shape-badge{background:var(--mint); color:var(--ink)}
 
   .result-icon{font-size:3.4em; margin-bottom:6px}
   .result-text{font-size:1.4em; font-weight:800; margin-bottom:6px; font-family:'Unbounded',sans-serif}
@@ -76,6 +72,7 @@
 
   .medal{font-size:2.6em; margin-bottom:6px}
 
+  .q-image{max-width:100%; border-radius:14px; display:block; margin:0 auto}
   .extra-block{background:var(--white); border-radius:16px; padding:16px; margin-top:14px; text-align:left; border:1px solid rgba(47,74,30,.1)}
   .extra-block + .extra-block{margin-top:10px}
   .extra-title{font-weight:700; margin-bottom:6px; opacity:.85; font-size:.95em}
@@ -155,10 +152,10 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="questions.js"></script>
-<script src="questions-explain.js"></script>
+<script src="questions-host-extra.js"></script>
 <script>
 (function(){
-  const SHAPES = ["▲","◆","●","■"];
+  const LETTERS = ["A","B","C","D"];
 
   function showScreen(id){
     document.getElementById("loading-msg").style.display = "none";
@@ -310,7 +307,7 @@
     document.getElementById("q-text").textContent = q.q;
     const grid = document.getElementById("options-grid");
     grid.innerHTML = q.o.map((opt,i) =>
-      `<button class="opt opt${i}" data-i="${i}"><span class="shape-badge">${SHAPES[i]}</span><span>${escapeHtml(opt)}</span></button>`
+      `<button class="opt" data-i="${i}"><span class="letter-badge">${LETTERS[i]}</span><span>${escapeHtml(opt)}</span></button>`
     ).join("");
     grid.querySelectorAll(".opt").forEach(btn => {
       btn.addEventListener("click", () => submitAnswer(parseInt(btn.dataset.i,10)));
@@ -359,19 +356,22 @@
         document.getElementById("result-points").textContent = points > 0 ? "+" + points + " очков за скорость" : "";
         updateRankBadges();
 
-        const explain = (typeof QUIZ_EXPLAIN !== "undefined" && QUIZ_EXPLAIN[qId]) || {};
+        const extra = (typeof QUIZ_EXTRA !== "undefined" && QUIZ_EXTRA[qId]) || {};
         let extraHtml = "";
-        if (explain.note) {
-          extraHtml += `<div class="extra-block note-box">💡 ${escapeHtml(explain.note)}</div>`;
+        if (extra.ri) {
+          extraHtml += `<div class="extra-block"><img class="q-image" src="${extra.ri}"></div>`;
         }
-        if (explain.aha && explain.aha.length) {
+        if (extra.note) {
+          extraHtml += `<div class="extra-block note-box">💡 ${escapeHtml(extra.note)}</div>`;
+        }
+        if (extra.aha && extra.aha.length) {
           extraHtml += `<div class="extra-block"><div class="extra-title">Из чата в тот момент:</div>
-            <div class="aha-list">${explain.aha.map(pair =>
+            <div class="aha-list">${extra.aha.map(pair =>
               `<div><b>${escapeHtml(pair[0])}:</b> ${escapeHtml(pair[1])}</div>`
             ).join("")}</div></div>`;
         }
-        if (explain.src) {
-          extraHtml += `<div class="src-box">${escapeHtml(explain.src)}</div>`;
+        if (extra.src) {
+          extraHtml += `<div class="src-box">${escapeHtml(extra.src)}</div>`;
         }
         document.getElementById("result-extra").innerHTML = extraHtml;
       });
