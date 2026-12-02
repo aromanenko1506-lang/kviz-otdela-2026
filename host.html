@@ -4,110 +4,134 @@
 <meta charset="UTF-8">
 <title>Квиз — экран организатора</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --red:#e21b3c; --blue:#1368ce; --yellow:#d89e00; --green:#26890c;
-    --bg:#46178f;
+    --lime:#C2EC6E; --pink:#FF5C9A; --yellow:#FFE45C; --mint:#8FD3C4;
+    --lime-light:#E8F6CC; --yellow-light:#FFF6C8; --pink-light:#FFE4EE; --mint-light:#DEF3EE;
+    --cream:#F8FBEF; --ink:#2F4A1E; --white:#fff;
   }
   *{box-sizing:border-box}
   body{
-    margin:0; min-height:100vh; font-family:"Segoe UI",Arial,sans-serif;
-    background:linear-gradient(135deg,#46178f,#7b2ff7);
-    color:#fff; display:flex; flex-direction:column; align-items:center;
+    margin:0; min-height:100vh; font-family:'Onest',Arial,sans-serif;
+    background:var(--cream);
+    color:var(--ink); display:flex; flex-direction:column; align-items:center;
     justify-content:center; padding:24px; text-align:center;
   }
-  h1{font-size:2.4em; margin:0 0 8px}
+  h1,h3{font-family:'Unbounded',sans-serif}
+  h1{font-size:2.1em; margin:0 0 8px; font-weight:700}
   .panel{
-    background:rgba(255,255,255,.08); border-radius:20px; padding:32px;
-    width:100%; max-width:960px; box-shadow:0 10px 40px rgba(0,0,0,.25);
+    background:var(--white); border-radius:24px; padding:32px;
+    width:100%; max-width:960px; box-shadow:0 10px 36px rgba(47,74,30,.1);
+    border:1px solid rgba(47,74,30,.08);
   }
   .pin-box{
-    display:inline-block; background:#fff; color:#222; font-size:3em;
-    font-weight:800; letter-spacing:.15em; padding:10px 28px;
-    border-radius:16px; margin:16px 0;
+    display:inline-block; background:var(--lime-light); color:var(--ink); font-size:3em;
+    font-family:'Unbounded',sans-serif; font-weight:700; letter-spacing:.1em; padding:10px 28px;
+    border-radius:18px; margin:16px 0;
   }
-  .join-url{font-size:1.1em; opacity:.9; margin-bottom:8px; word-break:break-all}
-  #qrcode{background:#fff; display:inline-block; padding:16px; border-radius:16px; margin:16px 0}
+  .join-url{font-size:1.05em; opacity:.75; margin-bottom:8px; word-break:break-all}
+  #qrcode{background:var(--white); display:inline-block; padding:16px; border-radius:18px; margin:16px 0; border:1px solid rgba(47,74,30,.1)}
   .players-list{
     display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:24px 0;
     min-height:50px;
   }
   .player-pill{
-    background:#fff; color:#46178f; padding:10px 18px; border-radius:999px;
-    font-weight:700; font-size:1.1em;
+    background:var(--yellow-light); color:var(--ink); padding:10px 18px; border-radius:999px;
+    font-weight:600; font-size:1.05em;
   }
   button{
-    font-size:1.3em; font-weight:700; padding:16px 36px; border:none;
-    border-radius:14px; background:#ffd200; color:#222; cursor:pointer;
-    margin-top:12px;
+    font-family:'Unbounded',sans-serif; font-size:1.1em; font-weight:700; padding:16px 36px; border:none;
+    border-radius:16px; background:var(--pink); color:var(--white); cursor:pointer;
+    margin-top:12px; box-shadow:0 4px 0 rgba(47,74,30,.15);
   }
   button:disabled{opacity:.4; cursor:not-allowed}
-  button.secondary{background:rgba(255,255,255,.2); color:#fff}
-  button.small{font-size:.8em; padding:8px 16px; margin:0}
-  .count-hint{font-size:1em; opacity:.85; margin-top:4px}
+  button.secondary{background:var(--lime-light); color:var(--ink); box-shadow:none; border:1px solid rgba(47,74,30,.15)}
+  button.small{font-size:.75em; padding:10px 18px; margin:0}
+  .count-hint{font-size:1em; opacity:.7; margin-top:4px}
 
   .quiz-setup{
-    background:rgba(0,0,0,.18); border-radius:16px; padding:20px; margin:24px 0;
-    text-align:left;
+    background:var(--cream); border-radius:18px; padding:20px; margin:24px 0;
+    text-align:left; border:1px solid rgba(47,74,30,.08);
   }
-  .quiz-setup h3{margin:0 0 12px; text-align:center}
+  .quiz-setup h3{margin:0 0 12px; text-align:center; font-size:1.15em}
   .cat-list{display:grid; grid-template-columns:1fr 1fr; gap:8px 20px; max-height:260px; overflow:auto}
-  .cat-row{display:flex; align-items:center; gap:10px; font-size:1.05em; padding:4px 0}
-  .cat-row input{width:20px; height:20px}
-  .cat-row .cnt{opacity:.7; font-size:.85em; margin-left:auto}
-  .setup-actions{display:flex; gap:10px; justify-content:center; margin:14px 0 6px; flex-wrap:wrap}
-  .setup-summary{text-align:center; font-size:1.1em; margin-top:10px; opacity:.95}
+  .cat-row{display:flex; align-items:center; gap:10px; font-size:1.02em; padding:4px 0}
+  .cat-row input{width:20px; height:20px; accent-color:var(--pink)}
+  .cat-row .cnt{opacity:.55; font-size:.85em; margin-left:auto}
+  .setup-actions{display:flex; gap:10px; justify-content:center; margin:14px 0 6px; flex-wrap:wrap; align-items:center}
+  .setup-summary{text-align:center; font-size:1.05em; margin-top:10px; opacity:.8}
 
-  .q-text{font-size:2em; font-weight:700; margin:0 0 20px}
-  .q-cat{font-size:1em; opacity:.8; margin-bottom:6px; text-transform:uppercase; letter-spacing:.05em}
-  .q-image{max-width:100%; max-height:300px; border-radius:14px; margin-bottom:18px; box-shadow:0 6px 20px rgba(0,0,0,.3)}
-  .timer{font-size:1.4em; font-weight:800; margin-bottom:16px}
-  .answered-hint{font-size:1.1em; opacity:.9; margin-bottom:12px}
+  .q-text{font-size:1.9em; font-weight:700; margin:0 0 20px; font-family:'Unbounded',sans-serif; line-height:1.25}
+  .q-cat{font-size:.95em; opacity:.6; margin-bottom:6px; text-transform:uppercase; letter-spacing:.08em; font-weight:600}
+  .q-image{max-width:100%; max-height:280px; border-radius:16px; margin-bottom:18px; box-shadow:0 6px 20px rgba(47,74,30,.15)}
+  .timer{font-size:1.3em; font-weight:800; margin-bottom:16px; color:var(--pink); font-family:'Unbounded',sans-serif}
+  .answered-hint{font-size:1.05em; opacity:.75; margin-bottom:12px}
   .options-grid{
     display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:12px;
   }
   .opt{
-    border-radius:16px; padding:28px 16px; font-size:1.5em; font-weight:700;
-    color:#fff; text-align:left; display:flex; align-items:center; gap:14px;
-    position:relative; overflow:hidden;
+    border-radius:16px; padding:22px 18px; font-size:1.3em; font-weight:600;
+    color:var(--ink); text-align:left; display:flex; align-items:center; gap:14px;
+    position:relative; overflow:hidden; border:2px solid transparent;
   }
-  .opt .shape{font-size:1.3em}
-  .opt0{background:var(--red)} .opt1{background:var(--blue)}
-  .opt2{background:var(--yellow)} .opt3{background:var(--green)}
-  .opt.correct{outline:6px solid #fff}
-  .opt.dim{opacity:.35}
+  .opt .shape-badge{
+    width:34px; height:34px; min-width:34px; border-radius:50%; display:flex; align-items:center;
+    justify-content:center; font-size:1em; color:#fff;
+  }
+  .opt0{background:var(--lime-light)} .opt0 .shape-badge{background:var(--lime); color:var(--ink)}
+  .opt1{background:var(--pink-light)} .opt1 .shape-badge{background:var(--pink)}
+  .opt2{background:var(--yellow-light)} .opt2 .shape-badge{background:var(--yellow); color:var(--ink)}
+  .opt3{background:var(--mint-light)} .opt3 .shape-badge{background:var(--mint); color:var(--ink)}
+  .opt.correct{border-color:var(--ink)}
+  .opt.dim{opacity:.4}
   .opt .bar{
-    position:absolute; left:0; bottom:0; height:6px; background:rgba(255,255,255,.9);
+    position:absolute; left:0; bottom:0; height:5px; background:rgba(47,74,30,.3);
   }
-  .opt .count{margin-left:auto; font-size:1.1em}
+  .opt .count{margin-left:auto; font-size:1em; opacity:.7}
 
-  .extra-block{background:rgba(0,0,0,.18); border-radius:16px; padding:18px; margin-top:20px; text-align:left}
-  .extra-block + .extra-block{margin-top:14px}
-  .extra-title{font-weight:800; margin-bottom:8px; opacity:.9}
-  .aha-list{max-height:220px; overflow:auto; font-size:1.05em; line-height:1.5}
+  .extra-block{background:var(--cream); border-radius:16px; padding:18px; margin-top:16px; text-align:left; border:1px solid rgba(47,74,30,.08)}
+  .extra-block + .extra-block{margin-top:12px}
+  .extra-title{font-weight:700; margin-bottom:8px; opacity:.85}
+  .aha-list{max-height:220px; overflow:auto; font-size:1.02em; line-height:1.5}
   .aha-list div{margin-bottom:6px}
-  .aha-list b{color:#ffd200}
-  .note-box{font-style:italic; opacity:.95}
-  .src-box{font-size:.9em; opacity:.6; margin-top:10px; text-align:right}
+  .aha-list b{color:var(--pink)}
+  .note-box{font-style:italic; opacity:.9}
+  .src-box{font-size:.85em; opacity:.5; margin-top:10px; text-align:right}
 
   table.lb{width:100%; border-collapse:collapse; margin-top:12px}
-  table.lb td{padding:12px 16px; font-size:1.3em; text-align:left}
-  table.lb tr:nth-child(odd){background:rgba(255,255,255,.08)}
-  table.lb .rank{font-weight:800; width:50px}
+  table.lb td{padding:10px 14px; font-size:1.1em; text-align:left}
+  table.lb tr:nth-child(odd){background:var(--cream)}
+  table.lb .rank{font-weight:800; width:40px; color:var(--pink)}
   table.lb .score{text-align:right; font-weight:700}
 
   .podium{display:flex; align-items:flex-end; justify-content:center; gap:16px; margin:24px 0}
-  .podium div.step{background:rgba(255,255,255,.15); border-radius:12px 12px 0 0; padding:16px; min-width:140px}
-  .podium .p1{height:160px; order:2} .podium .p2{height:120px; order:1} .podium .p3{height:90px; order:3}
+  .podium div.step{background:var(--cream); border:1px solid rgba(47,74,30,.1); border-radius:14px 14px 0 0; padding:16px; min-width:140px}
+  .podium .p1{height:160px; order:2; background:var(--yellow-light)} .podium .p2{height:120px; order:1} .podium .p3{height:90px; order:3}
   .podium .medal{font-size:2em}
-  .podium .name{font-weight:800; font-size:1.2em; margin-top:4px}
-  .podium .score{opacity:.9}
+  .podium .name{font-weight:800; font-size:1.1em; margin-top:4px; font-family:'Unbounded',sans-serif}
+  .podium .score{opacity:.7}
 
   .screen{display:none}
   .screen.active{display:block}
+
+  .game-wrap{display:flex; gap:20px; align-items:flex-start; justify-content:center; width:100%}
+  .side-rating{
+    display:none; width:260px; background:var(--white); border-radius:20px; padding:20px;
+    box-shadow:0 10px 36px rgba(47,74,30,.1); border:1px solid rgba(47,74,30,.08);
+    text-align:left; max-height:640px; overflow:auto;
+  }
+  .side-rating.visible{display:block}
+  .side-rating-title{font-family:'Unbounded',sans-serif; font-weight:700; font-size:1.1em; margin-bottom:10px}
+  @media (max-width:980px){ .side-rating{display:none!important} }
 </style>
 </head>
 <body>
+
+<div class="game-wrap">
+<div style="width:100%; max-width:960px">
 
 <!-- ЛОББИ: QR-код, PIN, список игроков, выбор вопросов -->
 <div id="screen-lobby" class="screen active panel">
@@ -125,7 +149,7 @@
       <button class="secondary small" id="btn-select-all">Выбрать все</button>
       <button class="secondary small" id="btn-select-none">Снять все</button>
       <label style="font-size:1em;display:flex;align-items:center;gap:8px;margin-left:10px">
-        <input type="checkbox" id="chk-shuffle" style="width:18px;height:18px"> перемешать вопросы
+        <input type="checkbox" id="chk-shuffle" style="width:18px;height:18px;accent-color:var(--pink)"> перемешать вопросы
       </label>
     </div>
     <div class="setup-summary" id="setup-summary"></div>
@@ -150,14 +174,7 @@
   <div class="q-text" id="reveal-q-text"></div>
   <div class="options-grid" id="reveal-options-grid"></div>
   <div id="reveal-extra"></div>
-  <button id="btn-to-leaderboard">Далее</button>
-</div>
-
-<!-- ПРОМЕЖУТОЧНЫЙ РЕЙТИНГ -->
-<div id="screen-leaderboard" class="screen panel">
-  <h1>Рейтинг</h1>
-  <table class="lb" id="leaderboard-table"></table>
-  <button id="btn-next-question">Следующий вопрос</button>
+  <button id="btn-next-question">Далее</button>
 </div>
 
 <!-- ФИНАЛ -->
@@ -166,6 +183,15 @@
   <div class="podium" id="podium"></div>
   <table class="lb" id="final-table"></table>
   <button id="btn-new-game" class="secondary">Новая игра</button>
+</div>
+
+</div>
+
+<aside class="side-rating" id="side-rating">
+  <div class="side-rating-title">Рейтинг</div>
+  <table class="lb" id="side-rating-table"></table>
+</aside>
+
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -228,7 +254,7 @@
     const ids = computeSelectedIds();
     const minutes = Math.round(ids.length * QUESTION_TIME_LIMIT / 60);
     document.getElementById("setup-summary").textContent =
-      `Выбрано вопросов: ${ids.length} (≈ ${minutes} мин без учёта пауз на рейтинг)`;
+      `Выбрано вопросов: ${ids.length} (≈ ${minutes} мин)`;
     document.getElementById("btn-start").disabled = ids.length === 0 || Object.keys(lastPlayersSnapshot).length === 0;
   }
 
@@ -266,6 +292,19 @@
   function showScreen(id){
     document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
     document.getElementById(id).classList.add("active");
+    const sideEl = document.getElementById("side-rating");
+    if (id === "screen-question" || id === "screen-reveal") {
+      sideEl.classList.add("visible");
+    } else {
+      sideEl.classList.remove("visible");
+    }
+  }
+
+  function renderSideRating(){
+    const sorted = Object.values(lastPlayersSnapshot).sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,10);
+    document.getElementById("side-rating-table").innerHTML = sorted.map((p,i) =>
+      `<tr><td class="rank">${i+1}</td><td>${escapeHtml(p.name)}</td><td class="score">${p.score||0}</td></tr>`
+    ).join("");
   }
 
   // ---------- Лобби: список игроков ----------
@@ -278,6 +317,7 @@
     document.getElementById("players-count").textContent =
       names.length ? `Участников: ${names.length}` : "Ждём участников…";
     updateSetupSummary();
+    renderSideRating();
 
     const answeredEl = document.getElementById("answered-hint");
     if (answeredEl) {
@@ -297,7 +337,6 @@
         const status = s.val();
         if (status === "question") renderQuestionScreen();
         else if (status === "reveal") renderRevealScreen();
-        else if (status === "leaderboard") renderLeaderboardScreen();
         else if (status === "finished") renderFinalScreen();
       });
     }
@@ -332,7 +371,6 @@
     const status = snap.val();
     if (status === "question") renderQuestionScreen();
     else if (status === "reveal") renderRevealScreen();
-    else if (status === "leaderboard") renderLeaderboardScreen();
     else if (status === "finished") renderFinalScreen();
     else if (status === "lobby") showScreen("screen-lobby");
   });
@@ -359,7 +397,7 @@
 
     const grid = document.getElementById("options-grid");
     grid.innerHTML = q.o.map((opt,i) =>
-      `<div class="opt opt${i}"><span class="shape">${SHAPES[i]}</span><span>${escapeHtml(opt)}</span></div>`
+      `<div class="opt opt${i}"><span class="shape-badge">${SHAPES[i]}</span><span>${escapeHtml(opt)}</span></div>`
     ).join("");
 
     clearInterval(timerHandle);
@@ -385,6 +423,11 @@
   });
 
   // ---------- Подсчёт очков и раскрытие ответа ----------
+  // Баллы за правильный ответ: от MIN_POINTS (ответили в последний момент)
+  // до MIN_POINTS + BONUS_POINTS (ответили мгновенно).
+  const MIN_POINTS = 50;
+  const BONUS_POINTS = 50;
+
   async function revealAndScore(){
     const qId = activeQuestionIds[currentQuestionIndex];
     const startedAt = questionStartedAt;
@@ -405,7 +448,7 @@
           correct = true;
           const timeTaken = Math.min(Math.max((ans.answeredAt||startedAt) - startedAt, 0), QUESTION_TIME_LIMIT*1000);
           const fraction = 1 - (timeTaken / (QUESTION_TIME_LIMIT*1000));
-          points = Math.round(500 + 500*fraction);
+          points = Math.round(MIN_POINTS + BONUS_POINTS*fraction);
         }
       }
       updates[`players/${pid}/answers/${qId}/correct`] = correct;
@@ -431,7 +474,7 @@
       const isCorrect = i === q.a;
       const barPct = Math.round((counts[i]||0)/maxCount*100);
       return `<div class="opt opt${i} ${isCorrect?'correct':'dim'}">
-        <span class="shape">${SHAPES[i]}</span><span>${escapeHtml(opt)}</span>
+        <span class="shape-badge">${SHAPES[i]}</span><span>${escapeHtml(opt)}</span>
         <span class="count">${counts[i]||0}</span>
         <div class="bar" style="width:${barPct}%"></div>
       </div>`;
@@ -454,22 +497,7 @@
       extraHtml += `<div class="src-box">${escapeHtml(extra.src)}</div>`;
     }
     document.getElementById("reveal-extra").innerHTML = extraHtml;
-  }
-
-  document.getElementById("btn-to-leaderboard").addEventListener("click", () => {
-    sessionRef.update({ status: "leaderboard" });
-  });
-
-  function renderLeaderboardScreen(){
-    showScreen("screen-leaderboard");
-    const sorted = Object.values(lastPlayersSnapshot).sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,10);
-    document.getElementById("leaderboard-table").innerHTML = sorted.map((p,i) =>
-      `<tr><td class="rank">${i+1}</td><td>${escapeHtml(p.name)}</td><td class="score">${p.score||0}</td></tr>`
-    ).join("");
-
-    const isLast = currentQuestionIndex >= activeQuestionIds.length - 1;
-    const btn = document.getElementById("btn-next-question");
-    btn.textContent = isLast ? "Показать итоги" : "Следующий вопрос";
+    renderSideRating();
   }
 
   document.getElementById("btn-next-question").addEventListener("click", () => {
