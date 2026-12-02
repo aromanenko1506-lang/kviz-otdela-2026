@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Квиз — экран организатора</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --red:#e21b3c; --blue:#1368ce; --yellow:#d89e00; --green:#26890c;
+    --bg:#46178f;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; font-family:"Segoe UI",Arial,sans-serif;
+    background:linear-gradient(135deg,#46178f,#7b2ff7);
+    color:#fff; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; padding:24px; text-align:center;
+  }
+  h1{font-size:2.4em; margin:0 0 8px}
+  .panel{
+    background:rgba(255,255,255,.08); border-radius:20px; padding:32px;
+    width:100%; max-width:960px; box-shadow:0 10px 40px rgba(0,0,0,.25);
+  }
+  .pin-box{
+    display:inline-block; background:#fff; color:#222; font-size:3em;
+    font-weight:800; letter-spacing:.15em; padding:10px 28px;
+    border-radius:16px; margin:16px 0;
+  }
+  .join-url{font-size:1.1em; opacity:.9; margin-bottom:8px; word-break:break-all}
+  #qrcode{background:#fff; display:inline-block; padding:16px; border-radius:16px; margin:16px 0}
+  .players-list{
+    display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:24px 0;
+    min-height:50px;
+  }
+  .player-pill{
+    background:#fff; color:#46178f; padding:10px 18px; border-radius:999px;
+    font-weight:700; font-size:1.1em;
+  }
+  button{
+    font-size:1.3em; font-weight:700; padding:16px 36px; border:none;
+    border-radius:14px; background:#ffd200; color:#222; cursor:pointer;
+    margin-top:12px;
+  }
+  button:disabled{opacity:.4; cursor:not-allowed}
+  button.secondary{background:rgba(255,255,255,.2); color:#fff}
+  button.small{font-size:.8em; padding:8px 16px; margin:0}
+  .count-hint{font-size:1em; opacity:.85; margin-top:4px}
+
+  .quiz-setup{
+    background:rgba(0,0,0,.18); border-radius:16px; padding:20px; margin:24px 0;
+    text-align:left;
+  }
+  .quiz-setup h3{margin:0 0 12px; text-align:center}
+  .cat-list{display:grid; grid-template-columns:1fr 1fr; gap:8px 20px; max-height:260px; overflow:auto}
+  .cat-row{display:flex; align-items:center; gap:10px; font-size:1.05em; padding:4px 0}
+  .cat-row input{width:20px; height:20px}
+  .cat-row .cnt{opacity:.7; font-size:.85em; margin-left:auto}
+  .setup-actions{display:flex; gap:10px; justify-content:center; margin:14px 0 6px; flex-wrap:wrap}
+  .setup-summary{text-align:center; font-size:1.1em; margin-top:10px; opacity:.95}
+
+  .q-text{font-size:2em; font-weight:700; margin:0 0 20px}
+  .q-cat{font-size:1em; opacity:.8; margin-bottom:6px; text-transform:uppercase; letter-spacing:.05em}
+  .q-image{max-width:100%; max-height:300px; border-radius:14px; margin-bottom:18px; box-shadow:0 6px 20px rgba(0,0,0,.3)}
+  .timer{font-size:1.4em; font-weight:800; margin-bottom:16px}
+  .answered-hint{font-size:1.1em; opacity:.9; margin-bottom:12px}
+  .options-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:12px;
+  }
+  .opt{
+    border-radius:16px; padding:28px 16px; font-size:1.5em; font-weight:700;
+    color:#fff; text-align:left; display:flex; align-items:center; gap:14px;
+    position:relative; overflow:hidden;
+  }
+  .opt .shape{font-size:1.3em}
+  .opt0{background:var(--red)} .opt1{background:var(--blue)}
+  .opt2{background:var(--yellow)} .opt3{background:var(--green)}
+  .opt.correct{outline:6px solid #fff}
+  .opt.dim{opacity:.35}
+  .opt .bar{
+    position:absolute; left:0; bottom:0; height:6px; background:rgba(255,255,255,.9);
+  }
+  .opt .count{margin-left:auto; font-size:1.1em}
+
+  .extra-block{background:rgba(0,0,0,.18); border-radius:16px; padding:18px; margin-top:20px; text-align:left}
+  .extra-block + .extra-block{margin-top:14px}
+  .extra-title{font-weight:800; margin-bottom:8px; opacity:.9}
+  .aha-list{max-height:220px; overflow:auto; font-size:1.05em; line-height:1.5}
+  .aha-list div{margin-bottom:6px}
+  .aha-list b{color:#ffd200}
+  .note-box{font-style:italic; opacity:.95}
+  .src-box{font-size:.9em; opacity:.6; margin-top:10px; text-align:right}
+
+  table.lb{width:100%; border-collapse:collapse; margin-top:12px}
+  table.lb td{padding:12px 16px; font-size:1.3em; text-align:left}
+  table.lb tr:nth-child(odd){background:rgba(255,255,255,.08)}
+  table.lb .rank{font-weight:800; width:50px}
+  table.lb .score{text-align:right; font-weight:700}
+
+  .podium{display:flex; align-items:flex-end; justify-content:center; gap:16px; margin:24px 0}
+  .podium div.step{background:rgba(255,255,255,.15); border-radius:12px 12px 0 0; padding:16px; min-width:140px}
+  .podium .p1{height:160px; order:2} .podium .p2{height:120px; order:1} .podium .p3{height:90px; order:3}
+  .podium .medal{font-size:2em}
+  .podium .name{font-weight:800; font-size:1.2em; margin-top:4px}
+  .podium .score{opacity:.9}
+
+  .screen{display:none}
+  .screen.active{display:block}
+</style>
+</head>
+<body>
+
+<!-- ЛОББИ: QR-код, PIN, список игроков, выбор вопросов -->
+<div id="screen-lobby" class="screen active panel">
+  <h1>🎮 Квиз отдела</h1>
+  <div class="join-url" id="join-url-text"></div>
+  <div class="pin-box" id="pin-box">----</div>
+  <div id="qrcode"></div>
+  <div class="count-hint" id="players-count">Ждём участников…</div>
+  <div class="players-list" id="players-list"></div>
+
+  <div class="quiz-setup">
+    <h3>Какие категории вопросов включить?</h3>
+    <div class="cat-list" id="cat-list"></div>
+    <div class="setup-actions">
+      <button class="secondary small" id="btn-select-all">Выбрать все</button>
+      <button class="secondary small" id="btn-select-none">Снять все</button>
+      <label style="font-size:1em;display:flex;align-items:center;gap:8px;margin-left:10px">
+        <input type="checkbox" id="chk-shuffle" style="width:18px;height:18px"> перемешать вопросы
+      </label>
+    </div>
+    <div class="setup-summary" id="setup-summary"></div>
+  </div>
+
+  <button id="btn-start" disabled>Начать игру</button>
+</div>
+
+<!-- ВОПРОС -->
+<div id="screen-question" class="screen panel">
+  <div class="timer" id="timer-text">60</div>
+  <div class="q-cat" id="q-cat"></div>
+  <div class="q-text" id="q-text"></div>
+  <img id="q-image" class="q-image" style="display:none">
+  <div class="answered-hint" id="answered-hint">Ответили: 0 / 0</div>
+  <div class="options-grid" id="options-grid"></div>
+  <button id="btn-skip" class="secondary">Завершить вопрос досрочно</button>
+</div>
+
+<!-- РАСКРЫТИЕ ОТВЕТА -->
+<div id="screen-reveal" class="screen panel">
+  <div class="q-text" id="reveal-q-text"></div>
+  <div class="options-grid" id="reveal-options-grid"></div>
+  <div id="reveal-extra"></div>
+  <button id="btn-to-leaderboard">Далее</button>
+</div>
+
+<!-- ПРОМЕЖУТОЧНЫЙ РЕЙТИНГ -->
+<div id="screen-leaderboard" class="screen panel">
+  <h1>Рейтинг</h1>
+  <table class="lb" id="leaderboard-table"></table>
+  <button id="btn-next-question">Следующий вопрос</button>
+</div>
+
+<!-- ФИНАЛ -->
+<div id="screen-final" class="screen panel">
+  <h1>🏁 Итоги игры</h1>
+  <div class="podium" id="podium"></div>
+  <table class="lb" id="final-table"></table>
+  <button id="btn-new-game" class="secondary">Новая игра</button>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="firebase-config.js"></script>
+<script src="questions.js"></script>
+<script src="questions-host-extra.js"></script>
+<script>
+(function(){
+  const SHAPES = ["▲","◆","●","■"];
+
+  // ---------- Определяем / создаём код сессии ----------
+  const urlParams = new URLSearchParams(location.search);
+  let sessionCode = urlParams.get("code");
+  if (!sessionCode) {
+    sessionCode = String(Math.floor(1000 + Math.random()*9000));
+    const newUrl = location.pathname + "?code=" + sessionCode;
+    history.replaceState(null, "", newUrl);
+  }
+  const sessionRef = db.ref("sessions/" + sessionCode);
+
+  // ---------- Серверное время (чтобы таймер был синхронным у всех) ----------
+  let serverOffset = 0;
+  db.ref(".info/serverTimeOffset").on("value", snap => { serverOffset = snap.val() || 0; });
+  function serverNow(){ return Date.now() + serverOffset; }
+
+  // ---------- Ссылка для участников + QR ----------
+  const joinUrl = new URL("player.html?code=" + sessionCode, location.href).href;
+  document.getElementById("pin-box").textContent = sessionCode;
+  document.getElementById("join-url-text").textContent = joinUrl;
+  new QRCode(document.getElementById("qrcode"), { text: joinUrl, width:220, height:220 });
+
+  // ---------- Инициализация сессии в Firebase ----------
+  sessionRef.once("value", snap => {
+    if (!snap.exists()) {
+      sessionRef.set({
+        createdAt: firebase.database.ServerValue.TIMESTAMP,
+        status: "lobby",
+        currentQuestion: 0
+      });
+    }
+  });
+
+  // ---------- Экран выбора категорий ----------
+  const categoryCounts = {};
+  CATEGORY_ORDER.forEach(cat => categoryCounts[cat] = 0);
+  QUIZ_QUESTIONS.forEach(q => { categoryCounts[q.b] = (categoryCounts[q.b]||0) + 1; });
+
+  const catListEl = document.getElementById("cat-list");
+  catListEl.innerHTML = CATEGORY_ORDER.map((cat, idx) =>
+    `<label class="cat-row">
+      <input type="checkbox" id="cat-${idx}" checked data-cat="${idx}">
+      <span>${escapeHtml(cat)}</span>
+      <span class="cnt">${categoryCounts[cat]||0}</span>
+    </label>`
+  ).join("");
+
+  function updateSetupSummary(){
+    const ids = computeSelectedIds();
+    const minutes = Math.round(ids.length * QUESTION_TIME_LIMIT / 60);
+    document.getElementById("setup-summary").textContent =
+      `Выбрано вопросов: ${ids.length} (≈ ${minutes} мин без учёта пауз на рейтинг)`;
+    document.getElementById("btn-start").disabled = ids.length === 0 || Object.keys(lastPlayersSnapshot).length === 0;
+  }
+
+  function computeSelectedIds(){
+    const selectedCats = CATEGORY_ORDER.filter((cat, idx) => document.getElementById("cat-"+idx).checked);
+    let ids = QUIZ_QUESTIONS.filter(q => selectedCats.includes(q.b)).map(q => q.id);
+    if (document.getElementById("chk-shuffle").checked) {
+      for (let i = ids.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+      }
+    }
+    return ids;
+  }
+
+  catListEl.addEventListener("change", updateSetupSummary);
+  document.getElementById("chk-shuffle").addEventListener("change", updateSetupSummary);
+  document.getElementById("btn-select-all").addEventListener("click", () => {
+    CATEGORY_ORDER.forEach((_, idx) => document.getElementById("cat-"+idx).checked = true);
+    updateSetupSummary();
+  });
+  document.getElementById("btn-select-none").addEventListener("click", () => {
+    CATEGORY_ORDER.forEach((_, idx) => document.getElementById("cat-"+idx).checked = false);
+    updateSetupSummary();
+  });
+
+  let currentQuestionIndex = 0;
+  let questionStartedAt = null;
+  let timerHandle = null;
+  let transitionedThisQuestion = false;
+  let lastPlayersSnapshot = {};
+  let activeQuestionIds = [];
+
+  // ---------- Экраны ----------
+  function showScreen(id){
+    document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  }
+
+  // ---------- Лобби: список игроков ----------
+  sessionRef.child("players").on("value", snap => {
+    const players = snap.val() || {};
+    lastPlayersSnapshot = players;
+    const names = Object.values(players).map(p => p.name);
+    document.getElementById("players-list").innerHTML =
+      names.map(n => `<div class="player-pill">${escapeHtml(n)}</div>`).join("");
+    document.getElementById("players-count").textContent =
+      names.length ? `Участников: ${names.length}` : "Ждём участников…";
+    updateSetupSummary();
+
+    const answeredEl = document.getElementById("answered-hint");
+    if (answeredEl) {
+      const total = names.length;
+      const curId = activeQuestionIds[currentQuestionIndex];
+      const answered = Object.values(players).filter(p => p.answers && p.answers[curId]).length;
+      answeredEl.textContent = `Ответили: ${answered} / ${total}`;
+    }
+  });
+
+  sessionRef.child("questionIds").on("value", snap => {
+    if (snap.val()) {
+      activeQuestionIds = snap.val();
+      // на случай обновления страницы организатора посреди игры —
+      // перерисуем текущий экран, когда узнаем список вопросов
+      sessionRef.child("status").once("value", s => {
+        const status = s.val();
+        if (status === "question") renderQuestionScreen();
+        else if (status === "reveal") renderRevealScreen();
+        else if (status === "leaderboard") renderLeaderboardScreen();
+        else if (status === "finished") renderFinalScreen();
+      });
+    }
+  });
+
+  document.getElementById("btn-start").addEventListener("click", () => {
+    activeQuestionIds = computeSelectedIds();
+    sessionRef.child("questionIds").set(activeQuestionIds).then(() => {
+      startQuestion(0);
+    });
+  });
+
+  // ---------- Запуск вопроса ----------
+  function startQuestion(index){
+    currentQuestionIndex = index;
+    transitionedThisQuestion = false;
+    sessionRef.update({
+      status: "question",
+      currentQuestion: index,
+      questionStartedAt: firebase.database.ServerValue.TIMESTAMP
+    });
+  }
+
+  sessionRef.child("questionStartedAt").on("value", snap => {
+    if (snap.val()) questionStartedAt = snap.val();
+  });
+  sessionRef.child("currentQuestion").on("value", snap => {
+    if (snap.val() !== null) currentQuestionIndex = snap.val();
+  });
+
+  sessionRef.child("status").on("value", snap => {
+    const status = snap.val();
+    if (status === "question") renderQuestionScreen();
+    else if (status === "reveal") renderRevealScreen();
+    else if (status === "leaderboard") renderLeaderboardScreen();
+    else if (status === "finished") renderFinalScreen();
+    else if (status === "lobby") showScreen("screen-lobby");
+  });
+
+  function currentQuestion(){
+    const id = activeQuestionIds[currentQuestionIndex];
+    return QUESTIONS_BY_ID[id];
+  }
+  function currentExtra(){
+    const id = activeQuestionIds[currentQuestionIndex];
+    return QUIZ_EXTRA[id] || {};
+  }
+
+  function renderQuestionScreen(){
+    showScreen("screen-question");
+    const q = currentQuestion();
+    if (!q) return;
+    document.getElementById("q-cat").textContent = q.b || "";
+    document.getElementById("q-text").textContent = q.q;
+    const extra = currentExtra();
+    const imgEl = document.getElementById("q-image");
+    if (extra.qi) { imgEl.src = extra.qi; imgEl.style.display = "inline-block"; }
+    else { imgEl.style.display = "none"; imgEl.src = ""; }
+
+    const grid = document.getElementById("options-grid");
+    grid.innerHTML = q.o.map((opt,i) =>
+      `<div class="opt opt${i}"><span class="shape">${SHAPES[i]}</span><span>${escapeHtml(opt)}</span></div>`
+    ).join("");
+
+    clearInterval(timerHandle);
+    timerHandle = setInterval(() => {
+      if (!questionStartedAt) return;
+      const elapsed = serverNow() - questionStartedAt;
+      const remaining = Math.max(0, QUESTION_TIME_LIMIT*1000 - elapsed);
+      document.getElementById("timer-text").textContent = Math.ceil(remaining/1000);
+      if (remaining <= 0 && !transitionedThisQuestion) {
+        transitionedThisQuestion = true;
+        clearInterval(timerHandle);
+        revealAndScore();
+      }
+    }, 200);
+  }
+
+  document.getElementById("btn-skip").addEventListener("click", () => {
+    if (!transitionedThisQuestion) {
+      transitionedThisQuestion = true;
+      clearInterval(timerHandle);
+      revealAndScore();
+    }
+  });
+
+  // ---------- Подсчёт очков и раскрытие ответа ----------
+  async function revealAndScore(){
+    const qId = activeQuestionIds[currentQuestionIndex];
+    const startedAt = questionStartedAt;
+    const q = QUESTIONS_BY_ID[qId];
+    const correctIdx = q.a;
+
+    const snap = await sessionRef.child("players").once("value");
+    const players = snap.val() || {};
+    const updates = {};
+    const counts = [0,0,0,0];
+
+    Object.entries(players).forEach(([pid, p]) => {
+      const ans = p.answers && p.answers[qId];
+      let points = 0, correct = false;
+      if (ans) {
+        counts[ans.choice] = (counts[ans.choice]||0) + 1;
+        if (ans.choice === correctIdx) {
+          correct = true;
+          const timeTaken = Math.min(Math.max((ans.answeredAt||startedAt) - startedAt, 0), QUESTION_TIME_LIMIT*1000);
+          const fraction = 1 - (timeTaken / (QUESTION_TIME_LIMIT*1000));
+          points = Math.round(500 + 500*fraction);
+        }
+      }
+      updates[`players/${pid}/answers/${qId}/correct`] = correct;
+      updates[`players/${pid}/answers/${qId}/points`] = points;
+      updates[`players/${pid}/score`] = (p.score||0) + points;
+    });
+
+    updates["status"] = "reveal";
+    window._lastCounts = counts;
+    await sessionRef.update(updates);
+  }
+
+  function renderRevealScreen(){
+    showScreen("screen-reveal");
+    const q = currentQuestion();
+    if (!q) return;
+    const extra = currentExtra();
+    document.getElementById("reveal-q-text").textContent = q.q;
+    const counts = window._lastCounts || [0,0,0,0];
+    const maxCount = Math.max(1, ...counts);
+    const grid = document.getElementById("reveal-options-grid");
+    grid.innerHTML = q.o.map((opt,i) => {
+      const isCorrect = i === q.a;
+      const barPct = Math.round((counts[i]||0)/maxCount*100);
+      return `<div class="opt opt${i} ${isCorrect?'correct':'dim'}">
+        <span class="shape">${SHAPES[i]}</span><span>${escapeHtml(opt)}</span>
+        <span class="count">${counts[i]||0}</span>
+        <div class="bar" style="width:${barPct}%"></div>
+      </div>`;
+    }).join("");
+
+    let extraHtml = "";
+    if (extra.ri) {
+      extraHtml += `<div class="extra-block"><img class="q-image" style="margin-bottom:0" src="${extra.ri}"></div>`;
+    }
+    if (extra.note) {
+      extraHtml += `<div class="extra-block note-box">💡 ${escapeHtml(extra.note)}</div>`;
+    }
+    if (extra.aha && extra.aha.length) {
+      extraHtml += `<div class="extra-block"><div class="extra-title">Из чата в тот момент:</div>
+        <div class="aha-list">${extra.aha.map(pair =>
+          `<div><b>${escapeHtml(pair[0])}:</b> ${escapeHtml(pair[1])}</div>`
+        ).join("")}</div></div>`;
+    }
+    if (extra.src) {
+      extraHtml += `<div class="src-box">${escapeHtml(extra.src)}</div>`;
+    }
+    document.getElementById("reveal-extra").innerHTML = extraHtml;
+  }
+
+  document.getElementById("btn-to-leaderboard").addEventListener("click", () => {
+    sessionRef.update({ status: "leaderboard" });
+  });
+
+  function renderLeaderboardScreen(){
+    showScreen("screen-leaderboard");
+    const sorted = Object.values(lastPlayersSnapshot).sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,10);
+    document.getElementById("leaderboard-table").innerHTML = sorted.map((p,i) =>
+      `<tr><td class="rank">${i+1}</td><td>${escapeHtml(p.name)}</td><td class="score">${p.score||0}</td></tr>`
+    ).join("");
+
+    const isLast = currentQuestionIndex >= activeQuestionIds.length - 1;
+    const btn = document.getElementById("btn-next-question");
+    btn.textContent = isLast ? "Показать итоги" : "Следующий вопрос";
+  }
+
+  document.getElementById("btn-next-question").addEventListener("click", () => {
+    const isLast = currentQuestionIndex >= activeQuestionIds.length - 1;
+    if (isLast) {
+      sessionRef.update({ status: "finished" });
+    } else {
+      startQuestion(currentQuestionIndex + 1);
+    }
+  });
+
+  function renderFinalScreen(){
+    showScreen("screen-final");
+    const sorted = Object.values(lastPlayersSnapshot).sort((a,b)=>(b.score||0)-(a.score||0));
+    const medals = ["🥇","🥈","🥉"];
+    const podiumEl = document.getElementById("podium");
+    podiumEl.innerHTML = sorted.slice(0,3).map((p,i) =>
+      `<div class="step p${i+1}">
+        <div class="medal">${medals[i]}</div>
+        <div class="name">${escapeHtml(p.name)}</div>
+        <div class="score">${p.score||0}</div>
+      </div>`
+    ).join("");
+    document.getElementById("final-table").innerHTML = sorted.map((p,i) =>
+      `<tr><td class="rank">${i+1}</td><td>${escapeHtml(p.name)}</td><td class="score">${p.score||0}</td></tr>`
+    ).join("");
+  }
+
+  document.getElementById("btn-new-game").addEventListener("click", () => {
+    location.href = location.pathname; // новая игра — новый код сессии
+  });
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
+
+  updateSetupSummary();
+})();
+</script>
+</body>
+</html>

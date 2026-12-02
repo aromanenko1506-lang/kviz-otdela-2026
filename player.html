@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Квиз — участник</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<style>
+  :root{
+    --red:#e21b3c; --blue:#1368ce; --yellow:#d89e00; --green:#26890c;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:"Segoe UI",Arial,sans-serif; color:#fff;
+    background:linear-gradient(135deg,#46178f,#7b2ff7);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:16px; text-align:center; min-height:100vh;
+  }
+  h1{font-size:1.6em; margin:0 0 12px}
+  .panel{width:100%; max-width:480px}
+  input[type=text]{
+    width:100%; font-size:1.3em; padding:14px; border-radius:12px; border:none;
+    text-align:center; margin-bottom:16px;
+  }
+  button{
+    font-size:1.2em; font-weight:700; padding:16px 28px; border:none;
+    border-radius:14px; background:#ffd200; color:#222; cursor:pointer; width:100%;
+  }
+  button:disabled{opacity:.4}
+  .hint{opacity:.85; margin-top:10px; font-size:1em}
+  .score-badge{
+    display:inline-block; background:rgba(255,255,255,.15); padding:8px 18px;
+    border-radius:999px; font-weight:700; margin-bottom:16px;
+  }
+  .timer{font-size:1.3em; font-weight:800; margin-bottom:14px}
+  .options-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .opt{
+    border:none; border-radius:16px; padding:28px 10px; font-size:1.3em; font-weight:800;
+    color:#fff; display:flex; flex-direction:column; align-items:center; gap:8px;
+  }
+  .opt0{background:var(--red)} .opt1{background:var(--blue)}
+  .opt2{background:var(--yellow)} .opt3{background:var(--green)}
+  .opt:disabled{opacity:.35}
+  .opt.chosen{outline:5px solid #fff}
+  .shape{font-size:1.6em}
+
+  .result-icon{font-size:4em; margin-bottom:8px}
+  .result-text{font-size:1.6em; font-weight:800; margin-bottom:8px}
+  .points-text{font-size:1.2em; opacity:.9}
+
+  table.lb{width:100%; border-collapse:collapse; margin-top:8px}
+  table.lb td{padding:10px 12px; font-size:1.1em; text-align:left}
+  table.lb tr:nth-child(odd){background:rgba(255,255,255,.08)}
+  table.lb tr.me{background:#ffd200; color:#222; font-weight:800}
+  table.lb .rank{font-weight:800; width:40px}
+  table.lb .score{text-align:right; font-weight:700}
+
+  .medal{font-size:3em; margin-bottom:8px}
+
+  .screen{display:none}
+  .screen.active{display:block}
+</style>
+</head>
+<body>
+
+<div id="loading-msg" class="hint">Загрузка игры…</div>
+
+<!-- ВВОД КОДА (если не пришёл по ссылке из QR) -->
+<div id="screen-code" class="screen panel">
+  <h1>🎮 Присоединиться к игре</h1>
+  <input type="text" id="code-input" placeholder="Код игры" inputmode="numeric" maxlength="4">
+  <button id="btn-code-continue">Далее</button>
+</div>
+
+<!-- ВВОД ИМЕНИ -->
+<div id="screen-name" class="screen panel">
+  <h1>Как вас зовут?</h1>
+  <input type="text" id="name-input" placeholder="Ваше имя" maxlength="20">
+  <button id="btn-join">Войти в игру</button>
+  <div class="hint" id="join-error" style="color:#ffd2d2"></div>
+</div>
+
+<!-- ОЖИДАНИЕ НАЧАЛА -->
+<div id="screen-waiting" class="screen panel">
+  <h1>✅ Вы в игре, <span id="waiting-name"></span>!</h1>
+  <div class="hint">Смотрите на большой экран — игра вот-вот начнётся</div>
+</div>
+
+<!-- ВОПРОС -->
+<div id="screen-question" class="screen panel">
+  <div class="score-badge" id="score-badge">0 очков</div>
+  <div class="timer" id="timer-text">60</div>
+  <div class="options-grid" id="options-grid"></div>
+</div>
+
+<!-- ОТВЕТ ПРИНЯТ, ЖДЁМ -->
+<div id="screen-waiting-answer" class="screen panel">
+  <div class="hint" style="font-size:1.3em">Ответ отправлен ✈️<br>Ждём остальных игроков…</div>
+</div>
+
+<!-- РЕЗУЛЬТАТ ВОПРОСА -->
+<div id="screen-result" class="screen panel">
+  <div class="result-icon" id="result-icon"></div>
+  <div class="result-text" id="result-text"></div>
+  <div class="points-text" id="result-points"></div>
+  <div class="score-badge" id="result-total"></div>
+</div>
+
+<!-- ПРОМЕЖУТОЧНЫЙ РЕЙТИНГ -->
+<div id="screen-leaderboard" class="screen panel">
+  <h1>Рейтинг</h1>
+  <table class="lb" id="leaderboard-table"></table>
+</div>
+
+<!-- ФИНАЛ -->
+<div id="screen-final" class="screen panel">
+  <div class="medal" id="final-medal"></div>
+  <h1 id="final-headline"></h1>
+  <table class="lb" id="final-table"></table>
+</div>
+
+<!-- ИГРА УЖЕ ИДЁТ / НЕ НАЙДЕНА -->
+<div id="screen-error" class="screen panel">
+  <h1>😕 Не получилось войти</h1>
+  <div class="hint" id="error-text"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="questions.js"></script>
+<script>
+(function(){
+  const SHAPES = ["▲","◆","●","■"];
+
+  function showScreen(id){
+    document.getElementById("loading-msg").style.display = "none";
+    document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  }
+
+  const urlParams = new URLSearchParams(location.search);
+  let sessionCode = urlParams.get("code");
+
+  if (!sessionCode) {
+    showScreen("screen-code");
+    document.getElementById("btn-code-continue").addEventListener("click", () => {
+      const v = document.getElementById("code-input").value.trim();
+      if (!/^\d{4}$/.test(v)) { alert("Введите 4-значный код"); return; }
+      sessionCode = v;
+      const newUrl = location.pathname + "?code=" + sessionCode;
+      history.replaceState(null, "", newUrl);
+      proceedToJoin();
+    });
+  } else {
+    proceedToJoin();
+  }
+
+  let sessionRef, playerId, playerName;
+  let serverOffset = 0;
+  let questionStartedAt = null;
+  let currentQuestionIndex = 0;
+  let activeQuestionIds = [];
+  let hasAnsweredThisQuestion = false;
+  let timerHandle = null;
+
+  function proceedToJoin(){
+    sessionRef = db.ref("sessions/" + sessionCode);
+    db.ref(".info/serverTimeOffset").on("value", snap => { serverOffset = snap.val() || 0; });
+
+    sessionRef.once("value", snap => {
+      if (!snap.exists()) {
+        showScreen("screen-error");
+        document.getElementById("error-text").textContent =
+          "Игра с таким кодом не найдена. Проверьте код у организатора.";
+        return;
+      }
+
+      const storedPid = localStorage.getItem("quiz_" + sessionCode + "_playerId");
+      const storedName = localStorage.getItem("quiz_" + sessionCode + "_name");
+      const data = snap.val();
+
+      if (storedPid && data.players && data.players[storedPid]) {
+        // уже заходили в эту игру — переподключаемся без повторного ввода имени
+        playerId = storedPid;
+        playerName = storedName || data.players[storedPid].name;
+        attachGameListeners();
+        return;
+      }
+
+      if (data.status !== "lobby") {
+        showScreen("screen-error");
+        document.getElementById("error-text").textContent =
+          "Игра уже началась. Дождитесь следующей игры или обратитесь к организатору.";
+        return;
+      }
+
+      showScreen("screen-name");
+      document.getElementById("btn-join").addEventListener("click", () => {
+        const name = document.getElementById("name-input").value.trim();
+        if (!name) { document.getElementById("join-error").textContent = "Введите имя"; return; }
+        const newRef = sessionRef.child("players").push();
+        playerId = newRef.key;
+        playerName = name;
+        newRef.set({ name: name, score: 0 }).then(() => {
+          localStorage.setItem("quiz_" + sessionCode + "_playerId", playerId);
+          localStorage.setItem("quiz_" + sessionCode + "_name", name);
+          attachGameListeners();
+        });
+      });
+    });
+  }
+
+  function attachGameListeners(){
+    document.getElementById("waiting-name").textContent = playerName;
+
+    sessionRef.child("questionStartedAt").on("value", snap => {
+      if (snap.val()) questionStartedAt = snap.val();
+    });
+    sessionRef.child("currentQuestion").on("value", snap => {
+      if (snap.val() !== null) currentQuestionIndex = snap.val();
+    });
+    sessionRef.child("questionIds").on("value", snap => {
+      if (snap.val()) {
+        activeQuestionIds = snap.val();
+        // подстраховка на случай, если это пришло чуть позже статуса игры
+        sessionRef.child("status").once("value", s => {
+          if (s.val() === "question") renderQuestionOrWaiting();
+        });
+      }
+    });
+    sessionRef.child("players/" + playerId + "/score").on("value", snap => {
+      const score = snap.val() || 0;
+      const badge = document.getElementById("score-badge");
+      if (badge) badge.textContent = score + " очков";
+    });
+
+    sessionRef.child("status").on("value", snap => {
+      const status = snap.val();
+      if (status === "lobby") showScreen("screen-waiting");
+      else if (status === "question") renderQuestionOrWaiting();
+      else if (status === "reveal") renderResult();
+      else if (status === "leaderboard") renderLeaderboard();
+      else if (status === "finished") renderFinal();
+    });
+  }
+
+  function renderQuestionOrWaiting(){
+    const qId = activeQuestionIds[currentQuestionIndex];
+    // проверяем, не отвечали ли мы уже на этот вопрос (например, после обновления страницы)
+    sessionRef.child("players/" + playerId + "/answers/" + qId)
+      .once("value", snap => {
+        hasAnsweredThisQuestion = snap.exists();
+        if (hasAnsweredThisQuestion) {
+          showScreen("screen-waiting-answer");
+        } else {
+          renderQuestion();
+        }
+      });
+  }
+
+  function renderQuestion(){
+    showScreen("screen-question");
+    const qId = activeQuestionIds[currentQuestionIndex];
+    const q = QUESTIONS_BY_ID[qId];
+    if (!q) return;
+    const grid = document.getElementById("options-grid");
+    grid.innerHTML = q.o.map((opt,i) =>
+      `<button class="opt opt${i}" data-i="${i}"><span class="shape">${SHAPES[i]}</span><span>${escapeHtml(opt)}</span></button>`
+    ).join("");
+    grid.querySelectorAll(".opt").forEach(btn => {
+      btn.addEventListener("click", () => submitAnswer(parseInt(btn.dataset.i,10)));
+    });
+
+    clearInterval(timerHandle);
+    timerHandle = setInterval(() => {
+      if (!questionStartedAt) return;
+      const elapsed = (Date.now()+serverOffset) - questionStartedAt;
+      const remaining = Math.max(0, QUESTION_TIME_LIMIT*1000 - elapsed);
+      const timerEl = document.getElementById("timer-text");
+      if (timerEl) timerEl.textContent = Math.ceil(remaining/1000);
+      if (remaining <= 0) {
+        clearInterval(timerHandle);
+        grid.querySelectorAll(".opt").forEach(b => b.disabled = true);
+      }
+    }, 200);
+  }
+
+  function submitAnswer(choice){
+    if (hasAnsweredThisQuestion) return;
+    hasAnsweredThisQuestion = true;
+    document.querySelectorAll(".opt").forEach(b => { b.disabled = true; });
+    const chosenBtn = document.querySelector('.opt[data-i="'+choice+'"]');
+    if (chosenBtn) chosenBtn.classList.add("chosen");
+    const qId = activeQuestionIds[currentQuestionIndex];
+    sessionRef.child("players/" + playerId + "/answers/" + qId).set({
+      choice: choice,
+      answeredAt: firebase.database.ServerValue.TIMESTAMP
+    }).then(() => {
+      clearInterval(timerHandle);
+      showScreen("screen-waiting-answer");
+    });
+  }
+
+  function renderResult(){
+    const qId = activeQuestionIds[currentQuestionIndex];
+    sessionRef.child("players/" + playerId + "/answers/" + qId)
+      .once("value", snap => {
+        const ans = snap.val();
+        const correct = ans && ans.correct;
+        const points = (ans && ans.points) || 0;
+        showScreen("screen-result");
+        document.getElementById("result-icon").textContent = correct ? "✅" : "❌";
+        document.getElementById("result-text").textContent = correct ? "Правильно!" : (ans ? "Неправильно" : "Вы не ответили");
+        document.getElementById("result-points").textContent = points > 0 ? "+" + points + " очков за скорость" : "";
+      });
+    sessionRef.child("players/" + playerId + "/score").once("value", snap => {
+      document.getElementById("result-total").textContent = (snap.val()||0) + " очков всего";
+    });
+  }
+
+  function renderLeaderboard(){
+    sessionRef.child("players").once("value", snap => {
+      const players = snap.val() || {};
+      const sorted = Object.entries(players).sort((a,b) => (b[1].score||0)-(a[1].score||0)).slice(0,10);
+      showScreen("screen-leaderboard");
+      document.getElementById("leaderboard-table").innerHTML = sorted.map(([pid,p],i) =>
+        `<tr class="${pid===playerId?'me':''}"><td class="rank">${i+1}</td><td>${escapeHtml(p.name)}</td><td class="score">${p.score||0}</td></tr>`
+      ).join("");
+    });
+  }
+
+  function renderFinal(){
+    sessionRef.child("players").once("value", snap => {
+      const players = snap.val() || {};
+      const sorted = Object.entries(players).sort((a,b) => (b[1].score||0)-(a[1].score||0));
+      const myRank = sorted.findIndex(([pid]) => pid === playerId) + 1;
+      showScreen("screen-final");
+      const medals = {1:"🥇",2:"🥈",3:"🥉"};
+      document.getElementById("final-medal").textContent = medals[myRank] || "🎉";
+      document.getElementById("final-headline").textContent =
+        myRank <= 3 ? `Вы заняли ${myRank} место!` : `Вы на ${myRank} месте`;
+      document.getElementById("final-table").innerHTML = sorted.map(([pid,p],i) =>
+        `<tr class="${pid===playerId?'me':''}"><td class="rank">${i+1}</td><td>${escapeHtml(p.name)}</td><td class="score">${p.score||0}</td></tr>`
+      ).join("");
+    });
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
+})();
+</script>
+</body>
+</html>
