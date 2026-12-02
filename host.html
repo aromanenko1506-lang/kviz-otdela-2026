@@ -455,6 +455,12 @@
     if (!q) return;
     document.getElementById("q-cat").textContent = q.b || "";
     document.getElementById("q-text").textContent = q.q;
+    {
+      const curId = activeQuestionIds[currentQuestionIndex];
+      const total = Object.keys(lastPlayersSnapshot).length;
+      const answered = Object.values(lastPlayersSnapshot).filter(p => p.answers && p.answers[curId]).length;
+      document.getElementById("answered-hint").textContent = `Ответили: ${answered} / ${total}`;
+    }
     const extra = currentExtra();
     const imgEl = document.getElementById("q-image");
     if (extra.qi) { imgEl.src = extra.qi; imgEl.style.display = "inline-block"; }
