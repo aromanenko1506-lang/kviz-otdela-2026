@@ -67,8 +67,16 @@
   .q-text{font-size:1.9em; font-weight:700; margin:0 0 20px; font-family:'Unbounded',sans-serif; line-height:1.25}
   .q-cat{font-size:.95em; opacity:.6; margin-bottom:6px; text-transform:uppercase; letter-spacing:.08em; font-weight:600}
   .q-image{max-width:100%; max-height:280px; border-radius:16px; margin-bottom:18px; box-shadow:0 6px 20px rgba(47,74,30,.15)}
-  .timer{font-size:1.3em; font-weight:800; margin-bottom:16px; color:var(--pink); font-family:'Unbounded',sans-serif}
+  .timer-wrap{display:flex; align-items:center; gap:14px; margin-bottom:18px}
+  .timer-bar-track{flex:1; height:12px; background:rgba(47,74,30,.1); border-radius:8px; overflow:hidden}
+  .timer-bar-fill{height:100%; width:100%; background:var(--lime); border-radius:8px; transition:width .2s linear, background .3s}
+  .timer-bar-fill.low{background:var(--pink)}
+  .timer-text{font-family:'Unbounded',sans-serif; font-weight:800; font-size:1.5em; color:var(--ink); min-width:50px; text-align:right}
+  .pause-flag{display:none; font-weight:700; color:var(--pink); font-family:'Unbounded',sans-serif; font-size:1em}
+  .pause-flag.active{display:inline-block}
   .answered-hint{font-size:1.05em; opacity:.75; margin-bottom:12px}
+  .q-actions{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px}
+  button.pause-btn{background:var(--yellow); color:var(--ink)}
   .options-grid{
     display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:12px;
   }
@@ -93,9 +101,10 @@
   .extra-block{background:var(--cream); border-radius:16px; padding:18px; margin-top:16px; text-align:left; border:1px solid rgba(47,74,30,.08)}
   .extra-block + .extra-block{margin-top:12px}
   .extra-title{font-weight:700; margin-bottom:8px; opacity:.85}
-  .aha-list{max-height:220px; overflow:auto; font-size:1.02em; line-height:1.5}
-  .aha-list div{margin-bottom:6px}
-  .aha-list b{color:var(--pink)}
+  .aha-list{max-height:260px; overflow:auto}
+  .msg{background:var(--white); border-radius:4px 16px 16px 16px; padding:10px 14px; margin-bottom:8px; width:fit-content; max-width:100%; box-shadow:0 2px 8px rgba(47,74,30,.08)}
+  .msg-author{display:block; font-weight:800; font-size:.82em; margin-bottom:3px}
+  .msg-text{font-size:1.05em; line-height:1.4}
   .note-box{font-style:italic; opacity:.9}
   .src-box{font-size:.85em; opacity:.5; margin-top:10px; text-align:right}
 
@@ -158,17 +167,25 @@
 
 <!-- ВОПРОС -->
 <div id="screen-question" class="screen panel">
-  <div class="timer" id="timer-text">60</div>
+  <div class="timer-wrap">
+    <div class="timer-bar-track"><div class="timer-bar-fill" id="timer-bar"></div></div>
+    <div class="timer-text" id="timer-text">60</div>
+    <span class="pause-flag" id="pause-flag">⏸ Пауза</span>
+  </div>
   <div class="q-cat" id="q-cat"></div>
   <div class="q-text" id="q-text"></div>
   <img id="q-image" class="q-image" style="display:none">
   <div class="answered-hint" id="answered-hint">Ответили: 0 / 0</div>
   <div class="options-grid" id="options-grid"></div>
-  <button id="btn-skip" class="secondary">Завершить вопрос досрочно</button>
+  <div class="q-actions">
+    <button id="btn-skip" class="secondary">Завершить вопрос досрочно</button>
+    <button id="btn-pause" class="secondary pause-btn">⏸ Пауза</button>
+  </div>
 </div>
 
 <!-- РАСКРЫТИЕ ОТВЕТА -->
 <div id="screen-reveal" class="screen panel">
+  <div class="q-cat" id="reveal-q-cat"></div>
   <div class="q-text" id="reveal-q-text"></div>
   <div class="options-grid" id="reveal-options-grid"></div>
   <div id="reveal-extra"></div>
@@ -201,6 +218,8 @@
 <script>
 (function(){
   const LETTERS = ["A","B","C","D"];
+  const COL = {'Алёна':'#1400FF','Катя':'#C2185B','Дима':'#00897B','Даня Б':'#E65100','Женя':'#6A1B9A','Кристина':'#AD1457','Серёжа Б':'#2E7D32','Серёжа Р':'#0277BD','Аня':'#D84315','Юля':'#8E24AA','Иван':'#5D4037','Даня С':'#EF6C00','Рома':'#455A64','Вова':'#1565C0','Диана':'#00838F'};
+  function authorColor(name){ return COL[name] || "#6B6685"; }
 
   // ---------- Определяем / создаём код сессии ----------
   const urlParams = new URLSearchParams(location.search);
@@ -285,6 +304,18 @@
   let transitionedThisQuestion = false;
   let lastPlayersSnapshot = {};
   let activeQuestionIds = [];
+  let currentStatus = "lobby";
+  let isPaused = false;
+  let pausedAt = null;
+  let pausedAccumMs = 0;
+
+  function totalPausedMs(){
+    return pausedAccumMs + ((isPaused && pausedAt) ? Math.max(0, serverNow() - pausedAt) : 0);
+  }
+  function effectiveElapsed(){
+    if (!questionStartedAt) return 0;
+    return Math.max(0, (serverNow() - questionStartedAt) - totalPausedMs());
+  }
 
   // ---------- Экраны ----------
   function showScreen(id){
@@ -323,6 +354,37 @@
       const curId = activeQuestionIds[currentQuestionIndex];
       const answered = Object.values(players).filter(p => p.answers && p.answers[curId]).length;
       answeredEl.textContent = `Ответили: ${answered} / ${total}`;
+
+      // Если все участники ответили — завершаем вопрос автоматически
+      if (currentStatus === "question" && !isPaused && !transitionedThisQuestion &&
+          total > 0 && answered >= total) {
+        transitionedThisQuestion = true;
+        clearInterval(timerHandle);
+        revealAndScore();
+      }
+    }
+  });
+
+  sessionRef.child("paused").on("value", snap => {
+    isPaused = !!snap.val();
+    updatePauseUi();
+  });
+  sessionRef.child("pausedAt").on("value", snap => { pausedAt = snap.val(); });
+  sessionRef.child("pausedAccumMs").on("value", snap => { pausedAccumMs = snap.val() || 0; });
+
+  function updatePauseUi(){
+    const btn = document.getElementById("btn-pause");
+    const flag = document.getElementById("pause-flag");
+    if (btn) btn.textContent = isPaused ? "▶ Продолжить" : "⏸ Пауза";
+    if (flag) flag.classList.toggle("active", isPaused);
+  }
+
+  document.getElementById("btn-pause").addEventListener("click", () => {
+    if (!isPaused) {
+      sessionRef.update({ paused: true, pausedAt: firebase.database.ServerValue.TIMESTAMP });
+    } else {
+      const dur = pausedAt ? Math.max(0, serverNow() - pausedAt) : 0;
+      sessionRef.update({ paused: false, pausedAt: null, pausedAccumMs: pausedAccumMs + dur });
     }
   });
 
@@ -351,10 +413,14 @@
   function startQuestion(index){
     currentQuestionIndex = index;
     transitionedThisQuestion = false;
+    isPaused = false; pausedAt = null; pausedAccumMs = 0;
     sessionRef.update({
       status: "question",
       currentQuestion: index,
-      questionStartedAt: firebase.database.ServerValue.TIMESTAMP
+      questionStartedAt: firebase.database.ServerValue.TIMESTAMP,
+      paused: false,
+      pausedAt: null,
+      pausedAccumMs: 0
     });
   }
 
@@ -367,6 +433,7 @@
 
   sessionRef.child("status").on("value", snap => {
     const status = snap.val();
+    currentStatus = status;
     if (status === "question") renderQuestionScreen();
     else if (status === "reveal") renderRevealScreen();
     else if (status === "finished") renderFinalScreen();
@@ -398,13 +465,20 @@
       `<div class="opt"><span class="letter-badge">${LETTERS[i]}</span><span>${escapeHtml(opt)}</span></div>`
     ).join("");
 
+    updatePauseUi();
     clearInterval(timerHandle);
     timerHandle = setInterval(() => {
       if (!questionStartedAt) return;
-      const elapsed = serverNow() - questionStartedAt;
+      const elapsed = effectiveElapsed();
       const remaining = Math.max(0, QUESTION_TIME_LIMIT*1000 - elapsed);
       document.getElementById("timer-text").textContent = Math.ceil(remaining/1000);
-      if (remaining <= 0 && !transitionedThisQuestion) {
+      const pct = Math.max(0, Math.min(100, remaining / (QUESTION_TIME_LIMIT*1000) * 100));
+      const bar = document.getElementById("timer-bar");
+      if (bar) {
+        bar.style.width = pct + "%";
+        bar.classList.toggle("low", pct < 20);
+      }
+      if (remaining <= 0 && !isPaused && !transitionedThisQuestion) {
         transitionedThisQuestion = true;
         clearInterval(timerHandle);
         revealAndScore();
@@ -429,6 +503,7 @@
   async function revealAndScore(){
     const qId = activeQuestionIds[currentQuestionIndex];
     const startedAt = questionStartedAt;
+    const pausedMs = totalPausedMs();
     const q = QUESTIONS_BY_ID[qId];
     const correctIdx = q.a;
 
@@ -444,7 +519,8 @@
         counts[ans.choice] = (counts[ans.choice]||0) + 1;
         if (ans.choice === correctIdx) {
           correct = true;
-          const timeTaken = Math.min(Math.max((ans.answeredAt||startedAt) - startedAt, 0), QUESTION_TIME_LIMIT*1000);
+          const rawTimeTaken = (ans.answeredAt||startedAt) - startedAt - pausedMs;
+          const timeTaken = Math.min(Math.max(rawTimeTaken, 0), QUESTION_TIME_LIMIT*1000);
           const fraction = 1 - (timeTaken / (QUESTION_TIME_LIMIT*1000));
           points = Math.round(MIN_POINTS + BONUS_POINTS*fraction);
         }
@@ -464,6 +540,7 @@
     const q = currentQuestion();
     if (!q) return;
     const extra = currentExtra();
+    document.getElementById("reveal-q-cat").textContent = q.b || "";
     document.getElementById("reveal-q-text").textContent = q.q;
     const counts = window._lastCounts || [0,0,0,0];
     const maxCount = Math.max(1, ...counts);
@@ -488,7 +565,7 @@
     if (extra.aha && extra.aha.length) {
       extraHtml += `<div class="extra-block"><div class="extra-title">Из чата в тот момент:</div>
         <div class="aha-list">${extra.aha.map(pair =>
-          `<div><b>${escapeHtml(pair[0])}:</b> ${escapeHtml(pair[1])}</div>`
+          `<div class="msg"><span class="msg-author" style="color:${authorColor(pair[0])}">${escapeHtml(pair[0])}</span><span class="msg-text">${escapeHtml(pair[1])}</span></div>`
         ).join("")}</div></div>`;
     }
     if (extra.src) {
