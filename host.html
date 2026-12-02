@@ -350,18 +350,24 @@
 
     const answeredEl = document.getElementById("answered-hint");
     if (answeredEl) {
-      const total = names.length;
-      const curId = activeQuestionIds[currentQuestionIndex];
-      const answered = Object.values(players).filter(p => p.answers && p.answers[curId]).length;
-      answeredEl.textContent = `Ответили: ${answered} / ${total}`;
+      // Читаем номер текущего вопроса СВЕЖИМ запросом из базы (а не из
+      // локальной переменной), чтобы не словить гонку, если эта страница
+      // организатора только что открылась/обновилась посреди игры.
+      sessionRef.child("currentQuestion").once("value", cqSnap => {
+        const curIdx = cqSnap.val() || 0;
+        const curId = activeQuestionIds[curIdx];
+        const total = names.length;
+        const answered = Object.values(players).filter(p => p.answers && p.answers[curId]).length;
+        answeredEl.textContent = `Ответили: ${answered} / ${total}`;
 
-      // Если все участники ответили — завершаем вопрос автоматически
-      if (currentStatus === "question" && !isPaused && !transitionedThisQuestion &&
-          total > 0 && answered >= total) {
-        transitionedThisQuestion = true;
-        clearInterval(timerHandle);
-        revealAndScore();
-      }
+        // Если все участники ответили — завершаем вопрос автоматически
+        if (currentStatus === "question" && !isPaused && !transitionedThisQuestion &&
+            total > 0 && answered >= total) {
+          transitionedThisQuestion = true;
+          clearInterval(timerHandle);
+          revealAndScore(curIdx);
+        }
+      });
     }
   });
 
@@ -506,7 +512,8 @@
   const MIN_POINTS = 50;
   const BONUS_POINTS = 50;
 
-  async function revealAndScore(){
+  async function revealAndScore(overrideIndex){
+    if (typeof overrideIndex === "number") currentQuestionIndex = overrideIndex;
     const qId = activeQuestionIds[currentQuestionIndex];
     const startedAt = questionStartedAt;
     const pausedMs = totalPausedMs();
