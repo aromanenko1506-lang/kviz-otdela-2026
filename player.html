@@ -139,6 +139,14 @@
     document.getElementById(id).classList.add("active");
   }
 
+  let sessionRef, playerId, playerName;
+  let serverOffset = 0;
+  let questionStartedAt = null;
+  let currentQuestionIndex = 0;
+  let activeQuestionIds = [];
+  let hasAnsweredThisQuestion = false;
+  let timerHandle = null;
+
   const urlParams = new URLSearchParams(location.search);
   let sessionCode = urlParams.get("code");
 
@@ -155,14 +163,6 @@
   } else {
     proceedToJoin();
   }
-
-  let sessionRef, playerId, playerName;
-  let serverOffset = 0;
-  let questionStartedAt = null;
-  let currentQuestionIndex = 0;
-  let activeQuestionIds = [];
-  let hasAnsweredThisQuestion = false;
-  let timerHandle = null;
 
   function proceedToJoin(){
     sessionRef = db.ref("sessions/" + sessionCode);
