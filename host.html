@@ -184,8 +184,11 @@
   table.lb .rank{font-weight:800; width:40px; color:var(--pink)}
   table.lb .score{text-align:right; font-weight:700}
 
-  .podium{display:flex; align-items:flex-end; justify-content:center; gap:16px; margin:24px 0}
-  .podium div.step{background:var(--cream); border:1px solid rgba(20,41,74,.1); border-radius:14px 14px 0 0; padding:16px; min-width:140px}
+  .podium{display:flex; align-items:flex-end; justify-content:center; gap:16px; margin:24px 0; flex-wrap:wrap}
+  .podium div.step{
+    background:var(--cream); border:1px solid rgba(20,41,74,.1); border-radius:14px 14px 0 0; padding:16px;
+    flex:1 1 0; min-width:0; max-width:170px; box-sizing:border-box; overflow-wrap:break-word; word-break:break-word;
+  }
   .podium div.step.p1{height:160px; order:2; background:var(--yellow-light)} .podium .p2{height:120px; order:1} .podium .p3{height:90px; order:3}
   .podium .medal{font-size:2em; display:flex; justify-content:center}
   .podium .name{font-weight:800; font-size:1.1em; margin-top:4px; font-family:'Unbounded',sans-serif}
@@ -286,9 +289,9 @@
     </svg>
   </div>
   <span class="bulb" style="left:calc(50% - 70px); background:#93CBF0; color:#93CBF0; animation-delay:.3s"></span>
-  <span class="bulb" style="left:calc(50% + 60px); background:#CC2338; color:#CC2338; animation-delay:1.1s"></span>
-  <span class="bulb" style="left:calc(50% - 30px); background:#AD172C; color:#AD172C; animation-delay:.6s"></span>
-  <span class="bulb" style="left:calc(50% + 20px); background:#93CBF0; color:#93CBF0; animation-delay:1.7s"></span>
+  <span class="bulb" style="left:calc(50% + 60px); background:#FFD98A; color:#FFD98A; animation-delay:1.1s"></span>
+  <span class="bulb" style="left:calc(50% - 30px); background:#FFC9D0; color:#FFC9D0; animation-delay:.6s"></span>
+  <span class="bulb" style="left:calc(50% + 20px); background:#FFFFFF; color:#FFFFFF; animation-delay:1.7s"></span>
 </div>
 
 <div class="game-wrap">
@@ -397,7 +400,7 @@
     const container = document.getElementById("snowfall");
     if (!container) return;
     const FLAKES = ["❄","❅","❆"];
-    const COLORS = ["#93CBF0","#CDE5F8","#CC2338"];
+    const COLORS = ["#93CBF0","#CDE5F8","#FFFFFF"];
     const COUNT = 34;
     for (let i = 0; i < COUNT; i++) {
       const f = document.createElement("span");
@@ -410,7 +413,7 @@
       const delay = -(Math.random() * 20);
       const drift = (Math.random() * 70 - 35).toFixed(0) + "px";
       const opacity = (0.25 + Math.random() * 0.45).toFixed(2);
-      const color = COLORS[Math.random() < 0.15 ? 2 : Math.floor(Math.random() * 2)];
+      const color = COLORS[Math.floor(Math.random() * COLORS.length)];
       f.style.left = left + "vw";
       f.style.fontSize = size + "px";
       f.style.color = color;
@@ -426,7 +429,7 @@
   (function initGarland(){
     const container = document.getElementById("garland");
     if (!container) return;
-    const COLORS = ["#93CBF0", "#CC2338", "#AD172C"];
+    const COLORS = ["#93CBF0", "#FFD98A", "#FFC9D0", "#FFFFFF"];
     const spacing = 46;
     const amplitude = 7;
 
