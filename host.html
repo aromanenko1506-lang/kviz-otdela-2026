@@ -26,7 +26,18 @@
     background:var(--white); border-radius:24px; padding:32px;
     width:100%; max-width:960px; box-shadow:0 10px 36px rgba(20,41,74,.1);
     border:1px solid rgba(20,41,74,.08);
+    position:relative; z-index:1;
   }
+  .snowfall{position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none}
+  .snowflake{
+    position:absolute; top:-8%; will-change:transform;
+    animation-name:snow-fall, snow-sway;
+    animation-timing-function:linear, ease-in-out;
+    animation-iteration-count:infinite, infinite;
+    animation-direction:normal, alternate;
+  }
+  @keyframes snow-fall{0%{transform:translateY(-10vh)}100%{transform:translateY(110vh)}}
+  @keyframes snow-sway{0%{margin-left:0}100%{margin-left:var(--drift)}}
   .pin-box{
     display:inline-block; background:var(--lime-light); color:var(--ink); font-size:3em;
     font-family:'Unbounded',sans-serif; font-weight:700; letter-spacing:.1em; padding:10px 28px;
@@ -164,6 +175,8 @@
 </head>
 <body>
 
+<div class="snowfall" id="snowfall"></div>
+
 <div class="game-wrap">
 <div style="width:100%; max-width:960px">
 
@@ -246,6 +259,36 @@
 <script src="questions-host-extra.js"></script>
 <script>
 (function(){
+  // ---------- Падающий снег на фоне ----------
+  (function initSnowfall(){
+    const container = document.getElementById("snowfall");
+    if (!container) return;
+    const FLAKES = ["❄","❅","❆"];
+    const COLORS = ["#93CBF0","#CDE5F8","#CC2338"];
+    const COUNT = 34;
+    for (let i = 0; i < COUNT; i++) {
+      const f = document.createElement("span");
+      f.className = "snowflake";
+      f.textContent = FLAKES[Math.floor(Math.random() * FLAKES.length)];
+      const size = 10 + Math.random() * 20;
+      const left = Math.random() * 100;
+      const fallDur = 14 + Math.random() * 16;
+      const swayDur = 3 + Math.random() * 3;
+      const delay = -(Math.random() * 20);
+      const drift = (Math.random() * 70 - 35).toFixed(0) + "px";
+      const opacity = (0.25 + Math.random() * 0.45).toFixed(2);
+      const color = COLORS[Math.random() < 0.15 ? 2 : Math.floor(Math.random() * 2)];
+      f.style.left = left + "vw";
+      f.style.fontSize = size + "px";
+      f.style.color = color;
+      f.style.opacity = opacity;
+      f.style.setProperty("--drift", drift);
+      f.style.animationDuration = fallDur + "s, " + swayDur + "s";
+      f.style.animationDelay = delay + "s, " + (-Math.random() * swayDur) + "s";
+      container.appendChild(f);
+    }
+  })();
+
   const LETTERS = ["A","B","C","D"];
   const COL = {'Алёна':'#1400FF','Катя':'#C2185B','Дима':'#00897B','Даня Б':'#E65100','Женя':'#6A1B9A','Кристина':'#AD1457','Серёжа Б':'#2E7D32','Серёжа Р':'#0277BD','Аня':'#D84315','Юля':'#8E24AA','Иван':'#5D4037','Даня С':'#EF6C00','Рома':'#455A64','Вова':'#1565C0','Диана':'#00838F'};
   function authorColor(name){ return COL[name] || "#6B6685"; }

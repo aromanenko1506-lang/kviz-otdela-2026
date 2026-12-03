@@ -51,8 +51,19 @@
   .status-icon.correct{background:var(--lime)}
   .status-icon.incorrect{background:var(--pink)}
   .status-icon.waiting{background:var(--yellow-light); animation:breathe 1.6s ease-in-out infinite}
+  .status-icon.joined{background:var(--lime); position:relative; overflow:visible}
+  .joined-ring{
+    position:absolute; inset:0; border-radius:50%; border:2px solid var(--lime);
+    animation:ring-pulse 1.8s ease-out infinite;
+  }
+  .joined-flake{
+    position:absolute; top:-8px; right:-10px; font-size:1.15em; line-height:1; color:var(--mint);
+    animation:flake-twinkle 2.2s ease-in-out infinite;
+  }
   @keyframes pop-in{0%{transform:scale(.4); opacity:0}70%{transform:scale(1.08); opacity:1}100%{transform:scale(1)}}
   @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+  @keyframes ring-pulse{0%{transform:scale(1); opacity:.6}100%{transform:scale(1.55); opacity:0}}
+  @keyframes flake-twinkle{0%,100%{opacity:.55; transform:scale(.85) rotate(0deg)}50%{opacity:1; transform:scale(1.15) rotate(18deg)}}
   .waiting-dots{display:flex; gap:7px}
   .waiting-dots span{width:11px; height:11px; border-radius:50%; background:var(--ink); opacity:.55; animation:dot-bounce 1.2s infinite ease-in-out}
   .waiting-dots span:nth-child(2){animation-delay:.15s}
@@ -133,7 +144,12 @@
 
 <!-- ОЖИДАНИЕ НАЧАЛА -->
 <div id="screen-waiting" class="screen panel">
-  <h1>✅ Вы в игре, <span id="waiting-name"></span>!</h1>
+  <div class="status-icon joined">
+    <div class="joined-ring"></div>
+    <svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4.5 4.5L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="joined-flake">❄</span>
+  </div>
+  <h1>Вы в игре, <span id="waiting-name"></span>!</h1>
   <div class="hint">Смотрите на большой экран — игра вот-вот начнётся</div>
 </div>
 
