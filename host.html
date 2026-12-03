@@ -57,10 +57,37 @@
     text-align:left; border:1px solid rgba(47,74,30,.08);
   }
   .quiz-setup h3{margin:0 0 12px; text-align:center; font-size:1.15em}
-  .cat-list{display:grid; grid-template-columns:1fr 1fr; gap:8px 20px; max-height:260px; overflow:auto}
-  .cat-row{display:flex; align-items:center; gap:10px; font-size:1.02em; padding:4px 0}
-  .cat-row input{width:20px; height:20px; accent-color:var(--pink)}
-  .cat-row .cnt{opacity:.55; font-size:.85em; margin-left:auto}
+  .cat-list{display:grid; grid-template-columns:1fr 1fr; gap:10px; max-height:280px; overflow:auto; padding:2px}
+  .cat-row{
+    display:flex; align-items:center; gap:10px; font-size:1em; font-weight:600; padding:10px 14px;
+    border-radius:14px; border:2px solid rgba(47,74,30,.12); background:var(--white); cursor:pointer;
+    transition:background .15s, border-color .15s;
+  }
+  .cat-row.on{background:var(--lime-light); border-color:var(--ink)}
+  .cat-row input{position:absolute; opacity:0; width:0; height:0; pointer-events:none}
+  .cat-box{
+    width:22px; height:22px; min-width:22px; border-radius:7px; border:2px solid rgba(47,74,30,.25);
+    background:var(--white); display:flex; align-items:center; justify-content:center;
+    transition:background .15s, border-color .15s;
+  }
+  .cat-box svg{width:13px; height:13px; opacity:0; transition:opacity .1s}
+  .cat-row.on .cat-box{background:var(--pink); border-color:var(--pink)}
+  .cat-row.on .cat-box svg{opacity:1}
+  .cat-row .cat-name{flex:1; text-align:left}
+  .cat-row .cnt{
+    opacity:.6; font-size:.8em; font-weight:700; background:rgba(47,74,30,.07);
+    padding:2px 9px; border-radius:999px; min-width:24px; text-align:center;
+  }
+  .cat-row.on .cnt{background:rgba(255,255,255,.6)}
+  .toggle-row{
+    display:flex; align-items:center; gap:8px; font-size:1em; font-weight:600; cursor:pointer;
+    padding:8px 14px; border-radius:999px; border:2px solid rgba(47,74,30,.12); background:var(--white);
+    transition:background .15s, border-color .15s;
+  }
+  .toggle-row.on{background:var(--lime-light); border-color:var(--ink)}
+  .toggle-row input{position:absolute; opacity:0; width:0; height:0; pointer-events:none}
+  .toggle-row .cat-box{width:20px; height:20px; min-width:20px}
+  .toggle-row .cat-box svg{width:12px; height:12px}
   .setup-actions{display:flex; gap:10px; justify-content:center; margin:14px 0 6px; flex-wrap:wrap; align-items:center}
   .setup-summary{text-align:center; font-size:1.05em; margin-top:10px; opacity:.8}
 
@@ -155,8 +182,10 @@
     <div class="setup-actions">
       <button class="secondary small" id="btn-select-all">Выбрать все</button>
       <button class="secondary small" id="btn-select-none">Снять все</button>
-      <label style="font-size:1em;display:flex;align-items:center;gap:8px;margin-left:10px">
-        <input type="checkbox" id="chk-shuffle" style="width:18px;height:18px;accent-color:var(--pink)"> перемешать вопросы
+      <label class="toggle-row" id="shuffle-row" style="margin-left:10px">
+        <input type="checkbox" id="chk-shuffle">
+        <span class="cat-box"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4.5 4.5L19 7" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        перемешать вопросы
       </label>
     </div>
     <div class="setup-summary" id="setup-summary"></div>
@@ -258,16 +287,26 @@
   CATEGORY_ORDER.forEach(cat => categoryCounts[cat] = 0);
   QUIZ_QUESTIONS.forEach(q => { categoryCounts[q.b] = (categoryCounts[q.b]||0) + 1; });
 
+  const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4.5 4.5L19 7" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const catListEl = document.getElementById("cat-list");
   catListEl.innerHTML = CATEGORY_ORDER.map((cat, idx) =>
-    `<label class="cat-row">
+    `<label class="cat-row on">
       <input type="checkbox" id="cat-${idx}" checked data-cat="${idx}">
-      <span>${escapeHtml(cat)}</span>
+      <span class="cat-box">${CHECK_SVG}</span>
+      <span class="cat-name">${escapeHtml(cat)}</span>
       <span class="cnt">${categoryCounts[cat]||0}</span>
     </label>`
   ).join("");
 
+  function syncToggleStyles(){
+    document.querySelectorAll("#cat-list .cat-row").forEach(row => {
+      row.classList.toggle("on", row.querySelector("input").checked);
+    });
+    document.getElementById("shuffle-row").classList.toggle("on", document.getElementById("chk-shuffle").checked);
+  }
+
   function updateSetupSummary(){
+    syncToggleStyles();
     const ids = computeSelectedIds();
     const minutes = Math.round(ids.length * QUESTION_TIME_LIMIT / 60);
     document.getElementById("setup-summary").textContent =
