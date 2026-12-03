@@ -71,8 +71,8 @@
     transition:background .15s, border-color .15s;
   }
   .cat-box svg{width:13px; height:13px; opacity:0; transition:opacity .1s}
-  .cat-row.on .cat-box{background:var(--pink); border-color:var(--pink)}
-  .cat-row.on .cat-box svg{opacity:1}
+  .cat-row.on .cat-box, .toggle-row.on .cat-box{background:var(--pink); border-color:var(--pink)}
+  .cat-row.on .cat-box svg, .toggle-row.on .cat-box svg{opacity:1}
   .cat-row .cat-name{flex:1; text-align:left}
   .cat-row .cnt{
     opacity:.6; font-size:.8em; font-weight:700; background:rgba(47,74,30,.07);
