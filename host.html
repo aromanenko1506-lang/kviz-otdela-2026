@@ -1,932 +1,128 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<title>Квиз — экран организатора</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --lime:#93CBF0; --pink:#CC2338; --yellow:#93CBF0; --mint:#AD172C;
-    --lime-light:#E1F0FC; --yellow-light:#FFD0E2; --pink-light:#FFC9D0; --mint-light:#FFEFF1;
-    --cream:#E1F0FC; --ink:#14294A; --ink-soft:#46607F; --white:#fff;
-    --wood:#8B6B4A; --wood-dark:#6B4F35; --pine:#3F7D5C;
-  }
-  *{box-sizing:border-box}
-  body{
-    margin:0; min-height:100vh; font-family:'Onest',Arial,sans-serif;
-    background:var(--cream);
-    color:var(--ink); display:flex; flex-direction:column; align-items:center;
-    justify-content:center; padding:24px; text-align:center;
-    transition:background .4s;
-  }
-  #winter-bg{
-    display:none; position:fixed; inset:0; z-index:0;
-    background-color:#eaf4fb;
-    background-size:cover;
-    background-position:center bottom;
-    background-repeat:no-repeat;
-  }
-  body.theme-illustrated #winter-bg{display:block}
-  h1,h3{font-family:'Unbounded',sans-serif}
-  h1{font-size:2.1em; margin:0 0 8px; font-weight:700}
-  .panel{
-    background:var(--white); border-radius:24px; padding:32px;
-    width:100%; max-width:960px; box-shadow:0 10px 36px rgba(20,41,74,.1);
-    border:1px solid rgba(20,41,74,.08);
-    position:relative; z-index:1;
-  }
-  .snowfall{position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none}
-  .snowflake{
-    position:absolute; top:-8%; will-change:transform;
-    animation-name:snow-fall, snow-sway;
-    animation-timing-function:linear, ease-in-out;
-    animation-iteration-count:infinite, infinite;
-    animation-direction:normal, alternate;
-  }
-  @keyframes snow-fall{0%{transform:translateY(-10vh)}100%{transform:translateY(110vh)}}
-  @keyframes snow-sway{0%{margin-left:0}100%{margin-left:var(--drift)}}
-
-  .garland{position:fixed; top:0; left:0; width:100%; height:30px; z-index:2; overflow:hidden; pointer-events:none}
-  .garland svg{position:absolute; top:0; left:0}
-  .bulb{position:absolute; width:9px; height:9px; border-radius:50%; animation:bulb-blink 2.4s ease-in-out infinite}
-  @keyframes bulb-blink{0%,100%{opacity:.35; filter:drop-shadow(0 0 1px currentColor)}50%{opacity:1; filter:drop-shadow(0 0 5px currentColor)}}
-
-  /* ---------- Тема оформления (несколько вариантов) ---------- */
-  .theme-picker{position:fixed; top:8px; right:12px; z-index:6; pointer-events:auto; font-family:'Onest',Arial,sans-serif}
-  .theme-picker-btn{
-    display:flex; align-items:center; gap:6px;
-    font-size:.85em; font-weight:700; color:var(--ink); background:var(--white);
-    border:1px solid rgba(20,41,74,.12); border-radius:999px; padding:7px 14px 7px 12px;
-    cursor:pointer; box-shadow:0 4px 14px rgba(20,41,74,.12);
-  }
-  .theme-picker-panel{
-    display:none; position:absolute; top:calc(100% + 8px); right:0; width:300px;
-    background:var(--white); border-radius:18px; padding:12px; box-shadow:0 10px 36px rgba(20,41,74,.18);
-    border:1px solid rgba(20,41,74,.08); grid-template-columns:1fr 1fr; gap:8px; max-height:70vh; overflow:auto;
-  }
-  .theme-picker-panel.open{display:grid}
-  .theme-swatch{
-    cursor:pointer; border-radius:12px; overflow:hidden; border:2px solid transparent; background:var(--cream);
-    text-align:left; padding:0;
-  }
-  .theme-swatch.active{border-color:var(--pink)}
-  .theme-swatch img{width:100%; height:62px; object-fit:cover; display:block}
-  .theme-swatch .swatch-label{display:block; font-size:.78em; font-weight:700; padding:5px 8px; color:var(--ink)}
-  .theme-swatch.classic-swatch{height:62px; display:flex; align-items:center; justify-content:center; background:var(--cream)}
-  body.theme-illustrated #garland{display:none}
-
-  #sign-header{display:none; position:fixed; top:0; left:0; width:100%; height:64px; z-index:3; pointer-events:none; overflow:visible}
-  body.theme-illustrated #sign-header{display:block}
-  #sign-header .post{position:absolute; top:0; width:10px; height:34px; background:var(--wood); border-radius:0 0 4px 4px}
-  #sign-header .post::after{content:""; position:absolute; top:-6px; left:-4px; width:18px; height:12px; background:var(--white); border-radius:50% 50% 40% 40%}
-  #sign-header .bow-wrap{position:absolute; top:4px; left:50%; transform:translateX(-50%)}
-  #sign-header .sprig{position:absolute; top:14px; left:50%; transform:translateX(-50%)}
-  #sign-header .rope{position:absolute; top:17px}
-  #sign-header .bulb{top:17px}
-  .pin-box{
-    display:inline-block; background:var(--lime-light); color:var(--ink); font-size:3em;
-    font-family:'Unbounded',sans-serif; font-weight:700; letter-spacing:.1em; padding:10px 28px;
-    border-radius:18px; margin:16px 0;
-  }
-  .join-url{font-size:1.05em; opacity:.75; margin-bottom:8px; word-break:break-all}
-  #qrcode{background:var(--white); display:inline-block; padding:16px; border-radius:18px; margin:16px 0; border:1px solid rgba(20,41,74,.1)}
-  .players-list{
-    display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:24px 0;
-    min-height:50px;
-  }
-  .player-pill{
-    background:var(--yellow-light); color:var(--ink); padding:10px 18px; border-radius:999px;
-    font-weight:600; font-size:1.05em;
-  }
-  button{
-    font-family:'Unbounded',sans-serif; font-size:1.1em; font-weight:700; padding:16px 36px; border:none;
-    border-radius:16px; background:var(--pink); color:var(--white); cursor:pointer;
-    margin-top:12px; box-shadow:0 4px 0 rgba(20,41,74,.15);
-  }
-  button:disabled{opacity:.4; cursor:not-allowed}
-  button.secondary{background:var(--lime-light); color:var(--ink); box-shadow:none; border:1px solid rgba(20,41,74,.15)}
-  button.small{font-size:.75em; padding:10px 18px; margin:0}
-  .count-hint{font-size:1em; opacity:.7; margin-top:4px}
-
-  .quiz-setup{
-    background:var(--cream); border-radius:18px; padding:20px; margin:24px 0;
-    text-align:left; border:1px solid rgba(20,41,74,.08);
-  }
-  .quiz-setup h3{margin:0 0 12px; text-align:center; font-size:1.15em}
-  .cat-list{display:grid; grid-template-columns:1fr 1fr; gap:10px; max-height:280px; overflow:auto; padding:2px}
-  .cat-row{
-    display:flex; align-items:center; gap:10px; font-size:1em; font-weight:600; padding:10px 14px;
-    border-radius:14px; border:2px solid rgba(20,41,74,.12); background:var(--white); cursor:pointer;
-    transition:background .15s, border-color .15s;
-  }
-  .cat-row.on{background:var(--lime-light); border-color:var(--ink)}
-  .cat-row input{position:absolute; opacity:0; width:0; height:0; pointer-events:none}
-  .cat-box{
-    width:22px; height:22px; min-width:22px; border-radius:7px; border:2px solid rgba(20,41,74,.25);
-    background:var(--white); display:flex; align-items:center; justify-content:center;
-    transition:background .15s, border-color .15s;
-  }
-  .cat-box svg{width:13px; height:13px; opacity:0; transition:opacity .1s}
-  .cat-row.on .cat-box, .toggle-row.on .cat-box{background:var(--pink); border-color:var(--pink)}
-  .cat-row.on .cat-box svg, .toggle-row.on .cat-box svg{opacity:1}
-  .cat-row .cat-name{flex:1; text-align:left}
-  .cat-row .cnt{
-    opacity:.6; font-size:.8em; font-weight:700; background:rgba(20,41,74,.07);
-    padding:2px 9px; border-radius:999px; min-width:24px; text-align:center;
-  }
-  .cat-row.on .cnt{background:rgba(255,255,255,.6)}
-  .toggle-row{
-    display:flex; align-items:center; gap:8px; font-size:1em; font-weight:600; cursor:pointer;
-    padding:8px 14px; border-radius:999px; border:2px solid rgba(20,41,74,.12); background:var(--white);
-    transition:background .15s, border-color .15s;
-  }
-  .toggle-row.on{background:var(--lime-light); border-color:var(--ink)}
-  .toggle-row input{position:absolute; opacity:0; width:0; height:0; pointer-events:none}
-  .toggle-row .cat-box{width:20px; height:20px; min-width:20px}
-  .toggle-row .cat-box svg{width:12px; height:12px}
-  .setup-actions{display:flex; gap:10px; justify-content:center; margin:14px 0 6px; flex-wrap:wrap; align-items:center}
-  .setup-summary{text-align:center; font-size:1.05em; margin-top:10px; opacity:.8}
-
-  .q-text{font-size:1.9em; font-weight:700; margin:0 0 20px; font-family:'Unbounded',sans-serif; line-height:1.25}
-  .q-cat{font-size:.95em; color:var(--ink-soft); margin-bottom:6px; text-transform:uppercase; letter-spacing:.08em; font-weight:600}
-  .q-image{max-width:100%; max-height:280px; border-radius:16px; margin-bottom:18px; box-shadow:0 6px 20px rgba(20,41,74,.15)}
-  .timer-wrap{display:flex; align-items:center; gap:14px; margin-bottom:18px}
-  .timer-bar-track{flex:1; height:12px; background:rgba(20,41,74,.1); border-radius:8px; overflow:hidden}
-  .timer-bar-fill{height:100%; width:100%; background:var(--lime); border-radius:8px; transition:width .2s linear, background .3s}
-  .timer-bar-fill.low{background:var(--pink)}
-  .timer-text{font-family:'Unbounded',sans-serif; font-weight:800; font-size:1.5em; color:var(--ink); min-width:50px; text-align:right}
-  .pause-flag{display:none; font-weight:700; color:var(--pink); font-family:'Unbounded',sans-serif; font-size:1em}
-  .pause-flag.active{display:inline-block}
-  .answered-hint{font-size:1.05em; opacity:.75; margin-bottom:12px}
-  .q-actions{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px}
-  button.pause-btn{background:var(--yellow); color:var(--ink)}
-  .options-grid{
-    display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:12px;
-  }
-  .opt{
-    border-radius:16px; padding:22px 18px; font-size:1.3em; font-weight:600;
-    color:var(--ink); text-align:left; display:flex; align-items:center; gap:14px;
-    position:relative; overflow:hidden; border:2px solid rgba(20,41,74,.12);
-    background:var(--cream);
-  }
-  .opt .letter-badge{
-    width:34px; height:34px; min-width:34px; border-radius:50%; display:flex; align-items:center;
-    justify-content:center; font-size:1em; font-weight:800; color:var(--ink); background:var(--lime-light);
-    font-family:'Unbounded',sans-serif;
-  }
-  .opt.correct{border-color:var(--ink); background:var(--lime-light)}
-  .opt.dim{opacity:.4}
-  .opt .bar{
-    position:absolute; left:0; bottom:0; height:5px; background:rgba(20,41,74,.3);
-  }
-  .opt .count{margin-left:auto; font-size:1em; opacity:.7}
-
-  .extra-block{background:var(--cream); border-radius:16px; padding:18px; margin-top:16px; text-align:left; border:1px solid rgba(20,41,74,.08)}
-  .extra-block + .extra-block{margin-top:12px}
-  .extra-title{font-weight:700; margin-bottom:8px; opacity:.85}
-  .aha-list{max-height:260px; overflow:auto}
-  .msg{background:var(--white); border-radius:4px 16px 16px 16px; padding:10px 14px; margin-bottom:8px; width:fit-content; max-width:100%; box-shadow:0 2px 8px rgba(20,41,74,.08)}
-  .msg-author{display:block; font-weight:800; font-size:.82em; margin-bottom:3px}
-  .msg-text{font-size:1.05em; line-height:1.4}
-  .note-box{font-style:italic; opacity:.9}
-  .src-box{font-size:.85em; opacity:.5; margin-top:10px; text-align:right}
-
-  table.lb{width:100%; border-collapse:collapse; margin-top:12px}
-  table.lb td{padding:10px 14px; font-size:1.1em; text-align:left}
-  table.lb tr:nth-child(odd){background:var(--cream)}
-  table.lb .rank{font-weight:800; width:40px; color:var(--pink)}
-  table.lb .score{text-align:right; font-weight:700}
-
-  .podium{display:flex; align-items:flex-end; justify-content:center; gap:16px; margin:24px 0; flex-wrap:wrap}
-  .podium div.step{
-    background:var(--cream); border:1px solid rgba(20,41,74,.1); border-radius:14px 14px 0 0; padding:16px;
-    flex:1 1 110px; min-width:110px; max-width:170px; box-sizing:border-box; overflow-wrap:break-word; word-break:normal; hyphens:auto;
-  }
-  .podium div.step.p1{height:160px; order:2; background:var(--yellow-light)} .podium .p2{height:120px; order:1} .podium .p3{height:90px; order:3}
-  .podium .medal{font-size:2em; display:flex; justify-content:center}
-  .podium .name{font-weight:800; font-size:1.1em; margin-top:4px; font-family:'Unbounded',sans-serif}
-  .podium .score{opacity:.7}
-
-  .screen{display:none}
-  .screen.active{display:block}
-
-  .game-wrap{display:flex; gap:20px; align-items:flex-start; justify-content:center; width:100%}
-  .side-rating{
-    display:none; width:260px; background:var(--white); border-radius:20px; padding:20px;
-    box-shadow:0 10px 36px rgba(20,41,74,.1); border:1px solid rgba(20,41,74,.08);
-    text-align:left; max-height:640px; overflow:auto;
-  }
-  .side-rating.visible{display:block}
-  .side-rating-title{font-family:'Unbounded',sans-serif; font-weight:700; font-size:1.1em; margin-bottom:10px}
-  @media (max-width:980px){ .side-rating{display:none!important} }
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff9ee">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Квиз отдела 2026 · Ведущий · ConvertMe</title>
+<link rel="icon" href="heart.svg">
+<link rel="stylesheet" href="quiz.css">
+<link rel="stylesheet" href="small.css">
+<link rel="preload" href="birds.png" as="image">
 </head>
-<body>
-
-<div id="winter-bg"></div>
-<div class="snowfall" id="snowfall"></div>
-<div class="garland" id="garland"></div>
-
-<div class="theme-picker" id="theme-picker">
-  <button class="theme-picker-btn" id="theme-picker-btn" type="button">🎨 Тема</button>
-  <div class="theme-picker-panel" id="theme-picker-panel"></div>
-</div>
-
-<div id="sign-header">
-  <div class="post" style="left:calc(50% - 90px)"></div>
-  <div class="post" style="left:calc(50% + 80px)"></div>
-  <svg class="rope" style="left:calc(50% - 85px); width:170px; height:14px" viewBox="0 0 170 14">
-    <path d="M0,2 Q85,16 170,2" stroke="rgba(20,41,74,.3)" stroke-width="1.5" fill="none"/>
-  </svg>
-  <div class="bow-wrap">
-    <svg width="54" height="40" viewBox="0 0 54 40">
-      <path d="M27,20 L4,4 Q0,20 10,24 Q20,26 27,20 Z" fill="#CC2338"/>
-      <path d="M27,20 L50,4 Q54,20 44,24 Q34,26 27,20 Z" fill="#CC2338"/>
-      <path d="M22,25 L16,38 L24,34 Z" fill="#CC2338"/>
-      <path d="M32,25 L38,38 L30,34 Z" fill="#CC2338"/>
-      <circle cx="27" cy="20" r="6" fill="#AD172C"/>
-    </svg>
-  </div>
-  <div class="sprig">
-    <svg width="70" height="18" viewBox="0 0 70 18">
-      <path d="M35,16 Q20,2 2,8" stroke="#3F7D5C" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M35,16 Q50,2 68,8" stroke="#3F7D5C" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <circle cx="30" cy="10" r="2.5" fill="#CC2338"/>
-      <circle cx="40" cy="10" r="2.5" fill="#CC2338"/>
-    </svg>
-  </div>
-  <span class="bulb" style="left:calc(50% - 70px); background:#93CBF0; color:#93CBF0; animation-delay:.3s"></span>
-  <span class="bulb" style="left:calc(50% + 60px); background:#FFD98A; color:#FFD98A; animation-delay:1.1s"></span>
-  <span class="bulb" style="left:calc(50% - 30px); background:#FFC9D0; color:#FFC9D0; animation-delay:.6s"></span>
-  <span class="bulb" style="left:calc(50% + 20px); background:#FFFFFF; color:#FFFFFF; animation-delay:1.7s"></span>
-</div>
-
-<div class="game-wrap">
-<div style="width:100%; max-width:960px">
-
-<!-- ЛОББИ: QR-код, PIN, список игроков, выбор вопросов -->
-<div id="screen-lobby" class="screen active panel">
-  <h1>🎮 Квиз отдела</h1>
-  <div class="join-url" id="join-url-text"></div>
-  <div class="pin-box" id="pin-box">----</div>
-  <div id="qrcode"></div>
-  <div class="count-hint" id="players-count">Ждём участников…</div>
-  <div class="players-list" id="players-list"></div>
-
-  <div class="quiz-setup">
-    <h3>Какие категории вопросов включить?</h3>
-    <div class="cat-list" id="cat-list"></div>
-    <div class="setup-actions">
-      <button class="secondary small" id="btn-select-all">Выбрать все</button>
-      <button class="secondary small" id="btn-select-none">Снять все</button>
-      <label class="toggle-row" id="shuffle-row" style="margin-left:10px">
-        <input type="checkbox" id="chk-shuffle">
-        <span class="cat-box"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4.5 4.5L19 7" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        перемешать вопросы
-      </label>
+<body class="host" data-screen="lobby">
+<div id="winter" aria-hidden="true"></div>
+<header class="wrap top">
+  <img src="logo.svg" class="brand" alt="ConvertMe">
+  <div class="string" aria-hidden="true"></div>
+  <nav>
+    <button id="help"><i data-icon="help"></i>Как играть</button>
+    <div class="picker">
+      <button id="style" aria-controls="themes" aria-expanded="false"><i data-icon="palette"></i>Тема</button>
+      <div id="themes" hidden></div>
     </div>
-    <div class="setup-summary" id="setup-summary"></div>
+    <button id="full" title="На весь экран" aria-label="На весь экран"><i data-icon="full"></i></button>
+  </nav>
+</header>
+<div id="alert" role="status" hidden></div>
+<main>
+  <section id="lobby" class="screen">
+    <div class="wrap hero">
+      <div class="intro">
+        <div class="hand overline">Новогодний выпуск <span>2026</span><i data-icon="heart"></i></div>
+        <h1>Квиз <em>отдела</em></h1>
+        <div id="welcome">
+          <p>Кто это сказал и что было дальше? Вспомним, чем жил наш отдел в этом году.</p>
+          <div class="actions">
+            <button class="primary" id="create"><i data-icon="qr"></i>Собрать игроков</button>
+          </div>
+          <a class="config-link" href="#settings"><i data-icon="tune"></i><span id="selection"></span><i data-icon="down"></i></a>
+        </div>
+        <div id="room" hidden>
+          <div class="ticket">
+            <button id="qr" title="Увеличить QR-код" aria-label="Увеличить QR-код"></button>
+            <div class="pin-info">
+              <div>Код игры</div><strong id="pin"></strong>
+              <button id="copy" class="link"><i data-icon="copy"></i>Скопировать ссылку</button>
+              <a target="_blank" rel="noopener" id="guest-url">Экран игрока ↗</a>
+            </div>
+          </div>
+          <div class="actions"><button id="start" class="primary" disabled><i data-icon="play"></i>Начать игру</button>
+          <span id="join-hint" aria-live="polite"></span></div>
+          <div id="players" class="players"></div>
+        </div>
+      </div>
+      <div class="scene">
+        <img src="birds.png" alt="Команда птичек вытягивает новогодний вопрос из коробки" class="birds">
+        <i data-icon="shine" class="a"></i><i data-icon="shine" class="b"></i>
+        <i data-icon="flake" class="c"></i><i data-icon="burst" class="d"></i>
+        <i data-icon="flake" class="e"></i>
+      </div>
+    </div>
+    <section class="settings" id="settings">
+      <div class="wrap">
+        <div class="settings-title">
+          <h2>Вопросы <span class="hand" id="number"></span></h2>
+          <label class="shuffle"><input type="checkbox" id="shuffle"><span></span>Перемешать вопросы</label>
+        </div>
+        <div class="settings-tools">
+          <div id="duration" aria-live="polite"></div>
+          <div><button id="all">Выбрать все</button><button id="none">Снять все</button></div>
+        </div>
+        <div id="categories"></div>
+        <div class="backtop"><a href="#lobby">К началу <i data-icon="up"></i></a></div>
+      </div>
+    </section>
+  </section>
+  <div class="wrap board" hidden id="board">
+    <div class="main-game">
+      <div class="gametop">
+        <span id="progress"></span>
+        <span id="game-code"></span>
+      </div>
+      <section id="question" class="screen panel" hidden>
+        <div id="timebar"></div>
+        <div class="category"></div>
+        <h2 class="question-text"></h2>
+        <div class="answers"></div>
+        <div class="q-controls"><span id="responded"></span><button class="secondary" id="pause">Пауза</button><button id="skip" class="primary">Завершить вопрос</button></div>
+      </section>
+      <section id="reveal" class="screen panel" hidden>
+        <div class="category"></div><h2 class="question-text"></h2>
+        <div class="answers"></div>
+        <div class="reveal-action"><span id="result-msg"></span><button id="next" class="primary"></button></div>
+        <div class="extra"></div>
+      </section>
+    </div>
+    <aside id="leaders" class="panel"></aside>
   </div>
+  <section id="final" class="screen panel" hidden>
+    <div class="hand overline">С Новым годом! <i data-icon="heart"></i></div>
+    <h2>Итоги игры</h2><div id="podium"></div>
+    <div class="ranking"></div>
+    <button class="primary" id="again">Новая игра <i data-icon="replay"></i></button>
+  </section>
+</main>
+<dialog id="rules"><button class="close" aria-label="Закрыть" data-close><i data-icon="close"></i></button>
+  <div class="hand overline">Квиз отдела <i data-icon="heart"></i></div><h2>Как играть</h2>
+  <ol>
+    <li>Выбери категории. Можно оставить все вопросы или перемешать их.</li>
+    <li>Нажми «Собрать игроков». Покажи QR-код на большом экране или отправь ссылку коллегам.</li>
+    <li>Когда все введут имена, начинай игру. На ответ даётся минута. Чем быстрее правильный ответ, тем больше очков, от 50 до 100.</li>
+    <li>Когда все ответят или время выйдет, появится верный вариант. Нажми «Далее», чтобы перейти к следующему вопросу.</li>
+  </ol>
+  <button class="primary" data-close>Понятно</button>
+</dialog>
 
-  <button id="btn-start" disabled>Начать игру</button>
-</div>
-
-<!-- ВОПРОС -->
-<div id="screen-question" class="screen panel">
-  <div class="timer-wrap">
-    <div class="timer-bar-track"><div class="timer-bar-fill" id="timer-bar"></div></div>
-    <div class="timer-text" id="timer-text">60</div>
-    <span class="pause-flag" id="pause-flag">⏸ Пауза</span>
-  </div>
-  <div class="q-cat" id="q-cat"></div>
-  <div class="q-text" id="q-text"></div>
-  <img id="q-image" class="q-image" style="display:none">
-  <div class="answered-hint" id="answered-hint">Ответили: 0 / 0</div>
-  <div class="options-grid" id="options-grid"></div>
-  <div class="q-actions">
-    <button id="btn-skip" class="secondary">Завершить вопрос досрочно</button>
-    <button id="btn-pause" class="secondary pause-btn">⏸ Пауза</button>
-  </div>
-</div>
-
-<!-- РАСКРЫТИЕ ОТВЕТА -->
-<div id="screen-reveal" class="screen panel">
-  <div class="q-cat" id="reveal-q-cat"></div>
-  <div class="q-text" id="reveal-q-text"></div>
-  <div class="options-grid" id="reveal-options-grid"></div>
-  <div id="reveal-extra"></div>
-  <button id="btn-next-question">Далее</button>
-</div>
-
-<!-- ФИНАЛ -->
-<div id="screen-final" class="screen panel">
-  <h1>🏁 Итоги игры</h1>
-  <div class="podium" id="podium"></div>
-  <table class="lb" id="final-table"></table>
-  <button id="btn-new-game" class="secondary">Новая игра</button>
-</div>
-
-</div>
-
-<aside class="side-rating" id="side-rating">
-  <div class="side-rating-title">Рейтинг</div>
-  <table class="lb" id="side-rating-table"></table>
-</aside>
-
-</div>
-
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script src="firebase-config.js"></script>
-<script src="questions.js"></script>
-<script src="questions-host-extra.js"></script>
-<script>
-(function(){
-  // ---------- Выбор темы организатора ----------
-  (function initThemePicker(){
-    const KEY = "quizHostThemeKey";
-    const OLD_KEY = "quizHostTheme";
-    const btn = document.getElementById("theme-picker-btn");
-    const panel = document.getElementById("theme-picker-panel");
-    const bgEl = document.getElementById("winter-bg");
-    if (!btn || !panel || !bgEl) return;
-
-    const THEMES = [
-      { key: "classic", label: "Классика" },
-      { key: "flat-day", label: "Минимализм, день", img: "bg-flat-day.jpg", thumb: "bg-flat-day-thumb.jpg" },
-      { key: "flat-night", label: "Минимализм, ночь", img: "bg-flat-night.jpg", thumb: "bg-flat-night-thumb.jpg" },
-      { key: "mountains", label: "Горы и ели", img: "bg-mountains.jpg", thumb: "bg-mountains-thumb.jpg" },
-      { key: "cabin", label: "Хижина", img: "bg-cabin.jpg", thumb: "bg-cabin-thumb.jpg" },
-      { key: "moonlit", label: "Лунная долина", img: "bg-moonlit.jpg", thumb: "bg-moonlit-thumb.jpg" },
-      { key: "sunset", label: "Закат", img: "bg-sunset.jpg", thumb: "bg-sunset-thumb.jpg" },
-      { key: "aurora", label: "Северное сияние", img: "bg-aurora.jpg", thumb: "bg-aurora-thumb.jpg" }
-    ];
-
-    function apply(key){
-      const theme = THEMES.find(t => t.key === key) || THEMES[0];
-      document.body.classList.toggle("theme-illustrated", theme.key !== "classic");
-      bgEl.style.backgroundImage = theme.img ? `url('${theme.img}')` : "";
-      panel.querySelectorAll(".theme-swatch").forEach(el => {
-        el.classList.toggle("active", el.dataset.key === theme.key);
-      });
-    }
-
-    panel.innerHTML = THEMES.map(t => {
-      if (!t.img) {
-        return `<button type="button" class="theme-swatch classic-swatch" data-key="${t.key}">
-          <span class="swatch-label">❄️ ${t.label}</span>
-        </button>`;
-      }
-      return `<button type="button" class="theme-swatch" data-key="${t.key}">
-        <img src="${t.thumb}" alt="${t.label}">
-        <span class="swatch-label">${t.label}</span>
-      </button>`;
-    }).join("");
-
-    panel.querySelectorAll(".theme-swatch").forEach(el => {
-      el.addEventListener("click", () => {
-        const key = el.dataset.key;
-        apply(key);
-        try { localStorage.setItem(KEY, key); } catch(e) {}
-        panel.classList.remove("open");
-      });
-    });
-
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      panel.classList.toggle("open");
-    });
-    document.addEventListener("click", (e) => {
-      if (!panel.contains(e.target) && e.target !== btn) panel.classList.remove("open");
-    });
-
-    let saved = "classic";
-    try {
-      saved = localStorage.getItem(KEY) || "";
-      if (!saved) {
-        const old = localStorage.getItem(OLD_KEY);
-        saved = old === "illustrated" ? "flat-day" : "classic";
-      }
-    } catch(e) { saved = "classic"; }
-    apply(saved);
-  })();
-
-  // ---------- Падающий снег на фоне ----------
-  (function initSnowfall(){
-    const container = document.getElementById("snowfall");
-    if (!container) return;
-    const FLAKES = ["❄","❅","❆"];
-    const COLORS = ["#93CBF0","#CDE5F8","#FFFFFF"];
-    const COUNT = 34;
-    for (let i = 0; i < COUNT; i++) {
-      const f = document.createElement("span");
-      f.className = "snowflake";
-      f.textContent = FLAKES[Math.floor(Math.random() * FLAKES.length)];
-      const size = 10 + Math.random() * 20;
-      const left = Math.random() * 100;
-      const fallDur = 14 + Math.random() * 16;
-      const swayDur = 3 + Math.random() * 3;
-      const delay = -(Math.random() * 20);
-      const drift = (Math.random() * 70 - 35).toFixed(0) + "px";
-      const opacity = (0.25 + Math.random() * 0.45).toFixed(2);
-      const color = COLORS[Math.floor(Math.random() * COLORS.length)];
-      f.style.left = left + "vw";
-      f.style.fontSize = size + "px";
-      f.style.color = color;
-      f.style.opacity = opacity;
-      f.style.setProperty("--drift", drift);
-      f.style.animationDuration = fallDur + "s, " + swayDur + "s";
-      f.style.animationDelay = delay + "s, " + (-Math.random() * swayDur) + "s";
-      container.appendChild(f);
-    }
-  })();
-
-  // ---------- Гирлянда огоньков сверху экрана ----------
-  (function initGarland(){
-    const container = document.getElementById("garland");
-    if (!container) return;
-    const COLORS = ["#93CBF0", "#FFD98A", "#FFC9D0", "#FFFFFF"];
-    const spacing = 46;
-    const amplitude = 7;
-
-    function build(){
-      container.innerHTML = "";
-      const width = Math.max(window.innerWidth, 320);
-      const n = Math.ceil(width / spacing) + 2;
-      const pts = [];
-      for (let i = 0; i < n; i++) {
-        pts.push([i * spacing, 15 + Math.sin(i * 0.9) * amplitude]);
-      }
-      const svgNS = "http://www.w3.org/2000/svg";
-      const svg = document.createElementNS(svgNS, "svg");
-      svg.setAttribute("width", n * spacing);
-      svg.setAttribute("height", "30");
-      const path = document.createElementNS(svgNS, "path");
-      path.setAttribute("d", "M " + pts.map(p => p[0] + "," + p[1]).join(" L "));
-      path.setAttribute("stroke", "rgba(20,41,74,.25)");
-      path.setAttribute("stroke-width", "1.5");
-      path.setAttribute("fill", "none");
-      svg.appendChild(path);
-      container.appendChild(svg);
-
-      pts.forEach((p, i) => {
-        const b = document.createElement("span");
-        b.className = "bulb";
-        b.style.left = (p[0] - 4) + "px";
-        b.style.top = (p[1] - 4) + "px";
-        const c = COLORS[i % COLORS.length];
-        b.style.background = c;
-        b.style.color = c;
-        b.style.animationDelay = (Math.random() * 2.3).toFixed(2) + "s";
-        container.appendChild(b);
-      });
-    }
-
-    build();
-    let resizeTimer = null;
-    window.addEventListener("resize", () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(build, 200);
-    });
-  })();
-
-  const LETTERS = ["A","B","C","D"];
-  const COL = {'Алёна':'#1400FF','Катя':'#C2185B','Дима':'#00897B','Даня Б':'#E65100','Женя':'#6A1B9A','Кристина':'#AD1457','Серёжа Б':'#2E7D32','Серёжа Р':'#0277BD','Аня':'#D84315','Юля':'#8E24AA','Иван':'#5D4037','Даня С':'#EF6C00','Рома':'#455A64','Вова':'#1565C0','Диана':'#00838F'};
-  function authorColor(name){ return COL[name] || "#6B6685"; }
-
-  // ---------- Определяем / создаём код сессии ----------
-  const urlParams = new URLSearchParams(location.search);
-  let sessionCode = urlParams.get("code");
-  if (!sessionCode) {
-    sessionCode = String(Math.floor(1000 + Math.random()*9000));
-    const newUrl = location.pathname + "?code=" + sessionCode;
-    history.replaceState(null, "", newUrl);
-  }
-  const sessionRef = db.ref("sessions/" + sessionCode);
-
-  // ---------- Серверное время (чтобы таймер был синхронным у всех) ----------
-  let serverOffset = 0;
-  db.ref(".info/serverTimeOffset").on("value", snap => { serverOffset = snap.val() || 0; });
-  function serverNow(){ return Date.now() + serverOffset; }
-
-  // ---------- Ссылка для участников + QR ----------
-  const joinUrl = new URL("player.html?code=" + sessionCode, location.href).href;
-  document.getElementById("pin-box").textContent = sessionCode;
-  document.getElementById("join-url-text").textContent = joinUrl;
-  new QRCode(document.getElementById("qrcode"), { text: joinUrl, width:220, height:220 });
-
-  // ---------- Инициализация сессии в Firebase ----------
-  sessionRef.once("value", snap => {
-    if (!snap.exists()) {
-      sessionRef.set({
-        createdAt: firebase.database.ServerValue.TIMESTAMP,
-        status: "lobby",
-        currentQuestion: 0
-      });
-    }
-  });
-
-  // ---------- Экран выбора категорий ----------
-  const categoryCounts = {};
-  CATEGORY_ORDER.forEach(cat => categoryCounts[cat] = 0);
-  QUIZ_QUESTIONS.forEach(q => { categoryCounts[q.b] = (categoryCounts[q.b]||0) + 1; });
-
-  const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4.5 4.5L19 7" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const catListEl = document.getElementById("cat-list");
-  catListEl.innerHTML = CATEGORY_ORDER.map((cat, idx) =>
-    `<label class="cat-row on">
-      <input type="checkbox" id="cat-${idx}" checked data-cat="${idx}">
-      <span class="cat-box">${CHECK_SVG}</span>
-      <span class="cat-name">${escapeHtml(cat)}</span>
-      <span class="cnt">${categoryCounts[cat]||0}</span>
-    </label>`
-  ).join("");
-
-  function syncToggleStyles(){
-    document.querySelectorAll("#cat-list .cat-row").forEach(row => {
-      row.classList.toggle("on", row.querySelector("input").checked);
-    });
-    document.getElementById("shuffle-row").classList.toggle("on", document.getElementById("chk-shuffle").checked);
-  }
-
-  function updateSetupSummary(){
-    syncToggleStyles();
-    const ids = computeSelectedIds();
-    const minutes = Math.round(ids.length * QUESTION_TIME_LIMIT / 60);
-    document.getElementById("setup-summary").textContent =
-      `Выбрано вопросов: ${ids.length} (≈ ${minutes} мин)`;
-    document.getElementById("btn-start").disabled = ids.length === 0 || Object.keys(lastPlayersSnapshot).length === 0;
-  }
-
-  function computeSelectedIds(){
-    const selectedCats = CATEGORY_ORDER.filter((cat, idx) => document.getElementById("cat-"+idx).checked);
-    let ids = QUIZ_QUESTIONS.filter(q => selectedCats.includes(q.b)).map(q => q.id);
-    if (document.getElementById("chk-shuffle").checked) {
-      for (let i = ids.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [ids[i], ids[j]] = [ids[j], ids[i]];
-      }
-    }
-    return ids;
-  }
-
-  catListEl.addEventListener("change", updateSetupSummary);
-  document.getElementById("chk-shuffle").addEventListener("change", updateSetupSummary);
-  document.getElementById("btn-select-all").addEventListener("click", () => {
-    CATEGORY_ORDER.forEach((_, idx) => document.getElementById("cat-"+idx).checked = true);
-    updateSetupSummary();
-  });
-  document.getElementById("btn-select-none").addEventListener("click", () => {
-    CATEGORY_ORDER.forEach((_, idx) => document.getElementById("cat-"+idx).checked = false);
-    updateSetupSummary();
-  });
-
-  let currentQuestionIndex = 0;
-  let questionStartedAt = null;
-  let timerHandle = null;
-  let transitionedThisQuestion = false;
-  let lastPlayersSnapshot = {};
-  let activeQuestionIds = [];
-  let currentStatus = "lobby";
-  let isPaused = false;
-  let pausedAt = null;
-  let pausedAccumMs = 0;
-
-  function totalPausedMs(){
-    return pausedAccumMs + ((isPaused && pausedAt) ? Math.max(0, serverNow() - pausedAt) : 0);
-  }
-  function effectiveElapsed(){
-    if (!questionStartedAt) return 0;
-    return Math.max(0, (serverNow() - questionStartedAt) - totalPausedMs());
-  }
-
-  // ---------- Экраны ----------
-  function showScreen(id){
-    document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
-    document.getElementById(id).classList.add("active");
-    const sideEl = document.getElementById("side-rating");
-    if (id === "screen-question" || id === "screen-reveal") {
-      sideEl.classList.add("visible");
-    } else {
-      sideEl.classList.remove("visible");
-    }
-  }
-
-  function renderSideRating(){
-    const sorted = Object.values(lastPlayersSnapshot).sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,10);
-    document.getElementById("side-rating-table").innerHTML = sorted.map((p,i) =>
-      `<tr><td class="rank">${i+1}</td><td>${escapeHtml(p.name)}</td><td class="score">${p.score||0}</td></tr>`
-    ).join("");
-  }
-
-  // ---------- Лобби: список игроков ----------
-  sessionRef.child("players").on("value", snap => {
-    const players = snap.val() || {};
-    lastPlayersSnapshot = players;
-    const names = Object.values(players).map(p => p.name);
-    document.getElementById("players-list").innerHTML =
-      names.map(n => `<div class="player-pill">${escapeHtml(n)}</div>`).join("");
-    document.getElementById("players-count").textContent =
-      names.length ? `Участников: ${names.length}` : "Ждём участников…";
-    updateSetupSummary();
-    renderSideRating();
-
-    const answeredEl = document.getElementById("answered-hint");
-    if (answeredEl) {
-      // Читаем номер текущего вопроса СВЕЖИМ запросом из базы (а не из
-      // локальной переменной), чтобы не словить гонку, если эта страница
-      // организатора только что открылась/обновилась посреди игры.
-      sessionRef.child("currentQuestion").once("value", cqSnap => {
-        const curIdx = cqSnap.val() || 0;
-        const curId = activeQuestionIds[curIdx];
-        const total = names.length;
-        const answered = Object.values(players).filter(p => p.answers && p.answers[curId]).length;
-        answeredEl.textContent = `Ответили: ${answered} / ${total}`;
-
-        // Если все участники ответили — завершаем вопрос автоматически
-        if (currentStatus === "question" && !isPaused && !transitionedThisQuestion &&
-            total > 0 && answered >= total) {
-          transitionedThisQuestion = true;
-          clearInterval(timerHandle);
-          revealAndScore(curIdx);
-        }
-      });
-    }
-  });
-
-  sessionRef.child("paused").on("value", snap => {
-    isPaused = !!snap.val();
-    updatePauseUi();
-  });
-  sessionRef.child("pausedAt").on("value", snap => { pausedAt = snap.val(); });
-  sessionRef.child("pausedAccumMs").on("value", snap => { pausedAccumMs = snap.val() || 0; });
-
-  function updatePauseUi(){
-    const btn = document.getElementById("btn-pause");
-    const flag = document.getElementById("pause-flag");
-    if (btn) btn.textContent = isPaused ? "▶ Продолжить" : "⏸ Пауза";
-    if (flag) flag.classList.toggle("active", isPaused);
-  }
-
-  document.getElementById("btn-pause").addEventListener("click", () => {
-    if (!isPaused) {
-      sessionRef.update({ paused: true, pausedAt: firebase.database.ServerValue.TIMESTAMP });
-    } else {
-      const dur = pausedAt ? Math.max(0, serverNow() - pausedAt) : 0;
-      sessionRef.update({ paused: false, pausedAt: null, pausedAccumMs: pausedAccumMs + dur });
-    }
-  });
-
-  sessionRef.child("questionIds").on("value", snap => {
-    if (snap.val()) {
-      activeQuestionIds = snap.val();
-      // на случай обновления страницы организатора посреди игры —
-      // перерисуем текущий экран, когда узнаем список вопросов
-      sessionRef.child("status").once("value", s => {
-        const status = s.val();
-        if (status === "question") renderQuestionScreen();
-        else if (status === "reveal") renderRevealScreen();
-        else if (status === "finished") renderFinalScreen();
-      });
-    }
-  });
-
-  document.getElementById("btn-start").addEventListener("click", () => {
-    activeQuestionIds = computeSelectedIds();
-    sessionRef.child("questionIds").set(activeQuestionIds).then(() => {
-      startQuestion(0);
-    });
-  });
-
-  // ---------- Запуск вопроса ----------
-  function startQuestion(index){
-    currentQuestionIndex = index;
-    transitionedThisQuestion = false;
-    isPaused = false; pausedAt = null; pausedAccumMs = 0;
-    sessionRef.update({
-      status: "question",
-      currentQuestion: index,
-      questionStartedAt: firebase.database.ServerValue.TIMESTAMP,
-      paused: false,
-      pausedAt: null,
-      pausedAccumMs: 0
-    });
-  }
-
-  sessionRef.child("questionStartedAt").on("value", snap => {
-    if (snap.val()) questionStartedAt = snap.val();
-  });
-  sessionRef.child("currentQuestion").on("value", snap => {
-    if (snap.val() !== null) currentQuestionIndex = snap.val();
-  });
-
-  sessionRef.child("status").on("value", snap => {
-    const status = snap.val();
-    currentStatus = status;
-    if (status === "question") renderQuestionScreen();
-    else if (status === "reveal") renderRevealScreen();
-    else if (status === "finished") renderFinalScreen();
-    else if (status === "lobby") showScreen("screen-lobby");
-  });
-
-  function currentQuestion(){
-    const id = activeQuestionIds[currentQuestionIndex];
-    return QUESTIONS_BY_ID[id];
-  }
-  function currentExtra(){
-    const id = activeQuestionIds[currentQuestionIndex];
-    return QUIZ_EXTRA[id] || {};
-  }
-
-  function renderQuestionScreen(){
-    showScreen("screen-question");
-    const q = currentQuestion();
-    if (!q) return;
-    document.getElementById("q-cat").textContent = q.b || "";
-    document.getElementById("q-text").textContent = q.q;
-    {
-      const curId = activeQuestionIds[currentQuestionIndex];
-      const total = Object.keys(lastPlayersSnapshot).length;
-      const answered = Object.values(lastPlayersSnapshot).filter(p => p.answers && p.answers[curId]).length;
-      document.getElementById("answered-hint").textContent = `Ответили: ${answered} / ${total}`;
-    }
-    const extra = currentExtra();
-    const imgEl = document.getElementById("q-image");
-    if (extra.qi) { imgEl.src = extra.qi; imgEl.style.display = "inline-block"; }
-    else { imgEl.style.display = "none"; imgEl.src = ""; }
-
-    const grid = document.getElementById("options-grid");
-    grid.innerHTML = q.o.map((opt,i) =>
-      `<div class="opt"><span class="letter-badge">${LETTERS[i]}</span><span>${escapeHtml(opt)}</span></div>`
-    ).join("");
-
-    updatePauseUi();
-    clearInterval(timerHandle);
-    timerHandle = setInterval(() => {
-      if (!questionStartedAt) return;
-      const elapsed = effectiveElapsed();
-      const remaining = Math.max(0, QUESTION_TIME_LIMIT*1000 - elapsed);
-      document.getElementById("timer-text").textContent = Math.ceil(remaining/1000);
-      const pct = Math.max(0, Math.min(100, remaining / (QUESTION_TIME_LIMIT*1000) * 100));
-      const bar = document.getElementById("timer-bar");
-      if (bar) {
-        bar.style.width = pct + "%";
-        bar.classList.toggle("low", pct < 20);
-      }
-      if (remaining <= 0 && !isPaused && !transitionedThisQuestion) {
-        transitionedThisQuestion = true;
-        clearInterval(timerHandle);
-        revealAndScore();
-      }
-    }, 200);
-  }
-
-  document.getElementById("btn-skip").addEventListener("click", () => {
-    if (!transitionedThisQuestion) {
-      transitionedThisQuestion = true;
-      clearInterval(timerHandle);
-      revealAndScore();
-    }
-  });
-
-  // ---------- Подсчёт очков и раскрытие ответа ----------
-  // Баллы за правильный ответ: от MIN_POINTS (ответили в последний момент)
-  // до MIN_POINTS + BONUS_POINTS (ответили мгновенно).
-  const MIN_POINTS = 50;
-  const BONUS_POINTS = 50;
-
-  async function revealAndScore(overrideIndex){
-    if (typeof overrideIndex === "number") currentQuestionIndex = overrideIndex;
-    const qId = activeQuestionIds[currentQuestionIndex];
-    const startedAt = questionStartedAt;
-    const pausedMs = totalPausedMs();
-    const q = QUESTIONS_BY_ID[qId];
-    const correctIdx = q.a;
-
-    const snap = await sessionRef.child("players").once("value");
-    const players = snap.val() || {};
-    const updates = {};
-    const counts = [0,0,0,0];
-
-    Object.entries(players).forEach(([pid, p]) => {
-      const ans = p.answers && p.answers[qId];
-      let points = 0, correct = false;
-      if (ans) {
-        counts[ans.choice] = (counts[ans.choice]||0) + 1;
-        if (ans.choice === correctIdx) {
-          correct = true;
-          const rawTimeTaken = (ans.answeredAt||startedAt) - startedAt - pausedMs;
-          const timeTaken = Math.min(Math.max(rawTimeTaken, 0), QUESTION_TIME_LIMIT*1000);
-          const fraction = 1 - (timeTaken / (QUESTION_TIME_LIMIT*1000));
-          points = Math.round(MIN_POINTS + BONUS_POINTS*fraction);
-        }
-      }
-      updates[`players/${pid}/answers/${qId}/correct`] = correct;
-      updates[`players/${pid}/answers/${qId}/points`] = points;
-      updates[`players/${pid}/score`] = (p.score||0) + points;
-    });
-
-    updates["status"] = "reveal";
-    window._lastCounts = counts;
-    await sessionRef.update(updates);
-  }
-
-  function renderRevealScreen(){
-    showScreen("screen-reveal");
-    const q = currentQuestion();
-    if (!q) return;
-    const extra = currentExtra();
-    document.getElementById("reveal-q-cat").textContent = q.b || "";
-    document.getElementById("reveal-q-text").textContent = q.q;
-    const counts = window._lastCounts || [0,0,0,0];
-    const maxCount = Math.max(1, ...counts);
-    const grid = document.getElementById("reveal-options-grid");
-    grid.innerHTML = q.o.map((opt,i) => {
-      const isCorrect = i === q.a;
-      const barPct = Math.round((counts[i]||0)/maxCount*100);
-      return `<div class="opt ${isCorrect?'correct':'dim'}">
-        <span class="letter-badge">${LETTERS[i]}</span><span>${escapeHtml(opt)}</span>
-        <span class="count">${counts[i]||0}</span>
-        <div class="bar" style="width:${barPct}%"></div>
-      </div>`;
-    }).join("");
-
-    let extraHtml = "";
-    if (extra.ri) {
-      extraHtml += `<div class="extra-block"><img class="q-image" style="margin-bottom:0" src="${extra.ri}"></div>`;
-    }
-    if (extra.note) {
-      extraHtml += `<div class="extra-block note-box">💡 ${escapeHtml(extra.note)}</div>`;
-    }
-    if (extra.aha && extra.aha.length) {
-      extraHtml += `<div class="extra-block"><div class="extra-title">Из чата в тот момент:</div>
-        <div class="aha-list">${extra.aha.map(pair =>
-          `<div class="msg"><span class="msg-author" style="color:${authorColor(pair[0])}">${escapeHtml(pair[0])}</span><span class="msg-text">${escapeHtml(pair[1])}</span></div>`
-        ).join("")}</div></div>`;
-    }
-    if (extra.src) {
-      extraHtml += `<div class="src-box">${escapeHtml(extra.src)}</div>`;
-    }
-    document.getElementById("reveal-extra").innerHTML = extraHtml;
-    renderSideRating();
-
-    const isLast = currentQuestionIndex >= activeQuestionIds.length - 1;
-    document.getElementById("btn-next-question").textContent = isLast ? "Показать итоги" : "Далее";
-  }
-
-  document.getElementById("btn-next-question").addEventListener("click", () => {
-    const isLast = currentQuestionIndex >= activeQuestionIds.length - 1;
-    if (isLast) {
-      sessionRef.update({ status: "finished" });
-    } else {
-      startQuestion(currentQuestionIndex + 1);
-    }
-  });
-
-  function renderFinalScreen(){
-    showScreen("screen-final");
-    const sorted = Object.values(lastPlayersSnapshot).sort((a,b)=>(b.score||0)-(a.score||0));
-    const ornamentSVG = (fill) =>
-      `<svg viewBox="0 0 24 24" width="34" height="34">
-        <line x1="12" y1="3.5" x2="12" y2="7" stroke="#46607F" stroke-width="1.6"/>
-        <circle cx="12" cy="3" r="1.7" fill="none" stroke="#46607F" stroke-width="1.4"/>
-        <circle cx="12" cy="15" r="8.2" fill="${fill}"/>
-        <path d="M7.4 11.2q4.6-2.7 9.2 0" stroke="rgba(255,255,255,.55)" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-      </svg>`;
-    const starSVG = (fill) =>
-      `<svg viewBox="0 0 24 24" width="38" height="38">
-        <path d="M12 2.3 L14.6 9.3 L21.9 9.9 L16.3 14.6 L18.1 21.7 L12 17.6 L5.9 21.7 L7.7 14.6 L2.1 9.9 L9.4 9.3 Z" fill="${fill}"/>
-      </svg>`;
-    const medals = [starSVG("#AD172C"), ornamentSVG("#93CBF0"), ornamentSVG("#FFC9D0")];
-    const podiumEl = document.getElementById("podium");
-    podiumEl.innerHTML = sorted.slice(0,3).map((p,i) =>
-      `<div class="step p${i+1}">
-        <div class="medal">${medals[i]}</div>
-        <div class="name">${escapeHtml(p.name)}</div>
-        <div class="score">${p.score||0}</div>
-      </div>`
-    ).join("");
-    document.getElementById("final-table").innerHTML = sorted.map((p,i) =>
-      `<tr><td class="rank">${i+1}</td><td>${escapeHtml(p.name)}</td><td class="score">${p.score||0}</td></tr>`
-    ).join("");
-  }
-
-  document.getElementById("btn-new-game").addEventListener("click", () => {
-    location.href = location.pathname; // новая игра — новый код сессии
-  });
-
-  function escapeHtml(s){
-    return String(s).replace(/[&<>"']/g, c => ({
-      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-    }[c]));
-  }
-
-  updateSetupSummary();
-})();
-</script>
-</body>
-</html>
+<dialog id="big-qr"><button class="close" aria-label="Закрыть" data-close><i data-icon="close"></i></button>
+  <div class="hand overline">Заходи в игру!</div>
+  <div id="qr-large"></div><strong id="large-pin"></strong>
+  <input id="url" aria-label="Ссылка на игру" readonly>
+</dialog>
+<dialog id="zoom"><button class="close" data-close aria-label="Закрыть"><i data-icon="close"></i></button><img alt="Увеличенное изображение"></dialog>
+<script src="qrcode.min.js"></script>
+<script src="questions.js"></script><script src="questions-host-extra.js"></script>
+<script src="common.js"></script><script src="host.js"></script>
+</body></html>
